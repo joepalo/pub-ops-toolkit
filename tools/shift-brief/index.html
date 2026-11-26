@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A4 shift brief · Pub Ops Toolkit</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .sheet {
+    background: #fff; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm;
+    border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  .sheet h2 { font-size: 22px; margin: 0; }
+  .sheet .sub { color: var(--muted); margin-bottom: 10px; }
+  .sheet .box { border: 1px solid #9aa3ad; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+  .sheet .box h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--brand); }
+  .sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sheet [contenteditable] { outline: none; min-height: 1.4em; }
+  .sheet [contenteditable]:focus { background: #fff8e6; }
+  .sheet table td, .sheet table th { padding: 4px 6px; font-size: 14px; }
+  .wrap { overflow-x: auto; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    .sheet { border: 0; box-shadow: none; width: auto; min-height: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / A4 shift brief</div>
+  <h1>A4 shift brief</h1>
+</header>
+<main>
+  <section class="card no-print">
+    <p class="lead" style="margin:0">One printed page for the bar at the start of a shift. It's filled from the rota, the forecast and the bookings, and every box can be edited before printing. Fictional data.</p>
+    <p style="margin:10px 0 0">
+      Day: <select id="daySel" style="width:auto"></select>
+      <button onclick="window.print()">Print A4</button>
+    </p>
+  </section>
+  <div class="wrap"><div class="sheet" id="sheet"></div></div>
+</main>
+<footer>All data is fictional. Part of the Pub Ops Toolkit.</footer>
+
+<script type="module">
+import { pub, week, shiftTemplates, team, bookings } from "../../assets/data.js";
+import { buildRota } from "../../assets/lib/rota.js";
+
+const rota = buildRota({ week, templates: shiftTemplates, team, forecastKey: "company",
+  labourTargetPct: pub.labourTargetPct, avgHourlyRate: pub.avgHourlyRate });
+const sel = document.getElementById("daySel");
+sel.innerHTML = week.map((d) => `<option ${d.day === "Sat" ? "selected" : ""}>${d.day}</option>`).join("");
+sel.addEventListener("change", render);
+
+function render() {
+  const d = week.find((x) => x.day === sel.value);
+  const shifts = rota.shifts.filter((s) => s.day === d.day);
+  const covers = bookings.reduce((a, b) => a + b.covers, 0);
+  const dateText = new Date(d.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("sheet").innerHTML = `
+    <h2>${pub.name} · Shift brief</h2>
+    <div class="sub">${dateText}</div>
+    <div class="two">
+      <div class="box"><h3>Forecast</h3><div contenteditable>£${d.company.toLocaleString("en-GB")} sales</div></div>
+      <div class="box"><h3>Big moments</h3><div contenteditable>${d.event || "No events booked"}</div></div>
+    </div>
+    <div class="box"><h3>Who's on</h3>
+      <table>${shifts.map((s) => `<tr><td contenteditable><strong>${s.name}</strong></td><td>${s.role}</td><td>${s.start}–${s.end}</td>
+        <td contenteditable>${s.shift === "close" ? "Close" : s.shift === "open" ? "Open" : ""}</td>
+        <td class="note">${s.breakMins ? `${s.breakMins}m break` : ""}</td></tr>`).join("")}</table>
+    </div>
+    <div class="box"><h3>Bookings (${covers} covers, sample)</h3>
+      <div contenteditable>${bookings.map((b) => `${b.time} · ${b.name} · ${b.covers} · ${b.note}`).join("<br>")}</div>
+    </div>
+    <div class="two">
+      <div class="box"><h3>Focus for today</h3><div contenteditable>Upsell the specials board.<br>Clear tables within 5 minutes.</div></div>
+      <div class="box"><h3>Kitchen notes</h3><div contenteditable>86'd items:<br>Allergen updates:</div></div>
+    </div>
+    <div class="box"><h3>Notes and handover</h3><div contenteditable style="min-height:5em"></div></div>`;
+}
+render();
+</script>
+</body>
+</html>

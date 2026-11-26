@@ -1,0 +1,11 @@
+{
+  "name": "pub-ops-toolkit",
+  "version": "1.0.0",
+  "description": "Practical tools for running a pub: forecast checks, rotas, kitchen ordering, shift briefs and weekly exceptions. Fictional data.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/logic.test.js"
+  },
+  "license": "MIT"
+}

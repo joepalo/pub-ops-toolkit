@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast check and rota builder · Pub Ops Toolkit</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Forecast check and rota builder</div>
+  <h1>Forecast check and rota builder</h1>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Which forecast should the rota use?</h2>
+    <p class="lead">Two forecasts were saved before the week started. Here they are scored against the same actual sales. Fictional data for <span id="pubName"></span>.</p>
+    <div class="grid" id="scores"></div>
+    <div class="scroll" style="margin-top:14px">
+      <table id="forecastTable"></table>
+    </div>
+    <p class="note">A day is flagged when the two forecasts disagree by more than 10%. Those are the days a manager should look at before building the rota.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Build the rota</h2>
+    <p class="lead">Choose the forecast to staff against. The manager's call keeps the more accurate forecast but swaps in the other one on flagged event days.</p>
+    <div id="choices"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Labour against allowance</h2>
+    <p class="lead">Allowance = forecast sales × <span id="target"></span>% ÷ average hourly rate. Minimum cover can push quiet days over, and that's a decision for the manager, not an error.</p>
+    <div class="scroll"><table id="labourTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>4. Rota</h2>
+    <p class="lead">Busiest days are staffed first. Hours are spread fairly, and every person's availability and maximum hours are respected. Under-18s get shorter shifts that finish by 22:00, and everyone gets at least 11 hours' rest between shifts (12 for under-18s). Any shift it can't fill legally is flagged.</p>
+    <div class="scroll"><table id="rotaTable"></table></div>
+    <div id="checks" style="margin-top:14px"></div>
+  </section>
+</main>
+<footer>All data is fictional. Part of the Pub Ops Toolkit.</footer>
+
+<script type="module">
+import { pub, week, shiftTemplates, team } from "../../assets/data.js";
+import { compareForecasts } from "../../assets/lib/forecast.js";
+import { buildRota } from "../../assets/lib/rota.js";
+
+const money = (n) => "£" + Math.round(n).toLocaleString("en-GB");
+document.getElementById("pubName").textContent = pub.name;
+document.getElementById("target").textContent = pub.labourTargetPct;
+
+const cmp = compareForecasts(week);
+const label = { company: "Company forecast", baseline: "Independent baseline" };
+
+document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) => `
+  <div class="stat">
+    <div class="k">${label[k]} ${cmp.winner === k ? '<span class="tag ok">more accurate</span>' : ""}</div>
+    <div class="v">${cmp.scores[k].wape.toFixed(1)}% error</div>
+    <div class="note">Average miss ${money(cmp.scores[k].mae)} a day</div>
+  </div>`).join("");
+
+document.getElementById("forecastTable").innerHTML = `
+  <tr><th>Day</th><th>Event</th><th class="num">Company</th><th class="num">Baseline</th><th class="num">Actual</th><th>Closer</th><th>Check</th></tr>
+  ${cmp.days.map((d) => `<tr>
+    <td>${d.day}</td><td>${d.event || ""}</td>
+    <td class="num">${money(d.company)}</td><td class="num">${money(d.baseline)}</td><td class="num">${money(d.actual)}</td>
+    <td>${d.closer === "company" ? "Company" : "Baseline"}</td>
+    <td>${d.challenge ? `<span class="tag warn">challenge (${d.gapPct.toFixed(0)}% apart)</span>` : '<span class="tag info">ok</span>'}</td>
+  </tr>`).join("")}`;
+
+// Manager's call: keep the winner, but on flagged days that have an event, use the other forecast.
+const other = cmp.winner === "company" ? "baseline" : "company";
+const managerWeek = cmp.days.map((d) => ({ ...d, manager: d.challenge && d.event ? d[other] : d[cmp.winner] }));
+
+const options = [
+  { key: "manager", text: `Manager's call: ${label[cmp.winner].toLowerCase()}, with the ${label[other].toLowerCase()} on flagged event days` },
+  { key: "company", text: "Company forecast only" },
+  { key: "baseline", text: "Independent baseline only" },
+];
+document.getElementById("choices").innerHTML = options.map((o, i) => `
+  <label class="choice"><input type="radio" name="fc" value="${o.key}" ${i === 0 ? "checked" : ""}> ${o.text}</label>`).join("");
+document.querySelectorAll('input[name="fc"]').forEach((el) => el.addEventListener("change", render));
+
+function render() {
+  const key = document.querySelector('input[name="fc"]:checked').value;
+  const r = buildRota({
+    week: managerWeek, templates: shiftTemplates, team, forecastKey: key,
+    labourTargetPct: pub.labourTargetPct, avgHourlyRate: pub.avgHourlyRate,
+  });
+
+  document.getElementById("labourTable").innerHTML = `
+    <tr><th>Day</th><th class="num">Forecast</th><th class="num">Planned hours</th><th class="num">Allowance</th><th class="num">Variance</th><th></th></tr>
+    ${r.daily.map((d) => {
+      const pct = (d.variance / d.allowance) * 100;
+      const tag = Math.abs(pct) <= 5 ? '<span class="tag ok">on target</span>'
+        : pct > 0 ? `<span class="tag warn">over by ${d.variance.toFixed(1)}h</span>`
+        : `<span class="tag info">under by ${(-d.variance).toFixed(1)}h</span>`;
+      return `<tr><td>${d.day}</td><td class="num">${money(d.sales)}</td><td class="num">${d.planned.toFixed(1)}</td>
+        <td class="num">${d.allowance.toFixed(1)}</td><td class="num">${d.variance > 0 ? "+" : ""}${d.variance.toFixed(1)}</td><td>${tag}</td></tr>`;
+    }).join("")}`;
+
+  const days = week.map((d) => d.day);
+  const rows = team.map((p) => {
+    const cells = days.map((day) => {
+      const s = r.shifts.find((x) => x.day === day && x.name === p.name);
+      if (p.unavailable.includes(day)) return '<td class="note">unavailable</td>';
+      return s ? `<td>${s.start}–${s.end}<br><span class="note">${s.role}${s.breakMins ? `, ${s.breakMins}m break` : ""}</span></td>` : "<td></td>";
+    }).join("");
+    return `<tr><td><strong>${p.name}</strong>${p.age < 18 ? ' <span class="tag info">under 18</span>' : ""}<br><span class="note">${r.hoursUsed[p.name]}h of ${p.maxHours}h</span></td>${cells}</tr>`;
+  }).join("");
+  document.getElementById("rotaTable").innerHTML = `<tr><th>Team</th>${days.map((d) => `<th>${d}</th>`).join("")}</tr>${rows}`;
+
+  document.getElementById("checks").innerHTML = r.unfilled.length
+    ? `<span class="tag bad">${r.unfilled.length} shift(s) unfilled</span> ${r.unfilled.map((u) => `${u.day} ${u.role} ${u.start}–${u.end}`).join(", ")}`
+    : '<span class="tag ok">Every shift filled</span> <span class="note">Breaks are shown on each shift that needs one.</span>';
+}
+render();
+</script>
+</body>
+</html>

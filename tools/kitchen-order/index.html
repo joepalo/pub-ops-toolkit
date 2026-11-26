@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen ordering and audit sheet · Pub Ops Toolkit</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Kitchen ordering and audit sheet</div>
+  <h1>Kitchen ordering and audit sheet</h1>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Covers to order for</h2>
+    <p class="lead">Pick the days this delivery has to last. Forecast sales become expected covers. Fictional data for <span id="pubName"></span>.</p>
+    <div id="dayPicker"></div>
+    <div class="grid" style="margin-top:12px" id="coverStats"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Draft order</h2>
+    <p class="lead">Type in what's actually on the shelf. The order rounds up to the supplier's pack sizes and includes a 10% buffer. If an item hasn't been counted, it asks for a count instead of guessing.</p>
+    <div class="scroll"><table id="orderTable"></table></div>
+    <p class="no-print" style="margin-top:12px">
+      <button id="copyBtn">Copy order as text</button>
+      <button class="secondary" id="saveBtn">Save draft on this device</button>
+      <span class="note" id="saveMsg"></span>
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>3. Opening kitchen check</h2>
+    <p class="lead">A generic check based on public Food Standards Agency guidance. Results show as you type, and anything missing stays visible.</p>
+    <div class="scroll"><table id="auditTable"></table></div>
+    <p id="auditSummary" style="margin-top:12px"></p>
+  </section>
+</main>
+<footer>All data is fictional. This demo doesn't replace your own food safety management system. Part of the Pub Ops Toolkit.</footer>
+
+<script type="module">
+import { pub, week, stock, avgSpendPerCover } from "../../assets/data.js";
+import { coversFromSales, draftOrder, auditChecks, checkResult } from "../../assets/lib/kitchen.js";
+
+document.getElementById("pubName").textContent = pub.name;
+const KEY = "pubops-kitchen-draft";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { saved = {}; }
+
+const onHand = Object.fromEntries(stock.map((s) => [s.item, saved.onHand?.[s.item] ?? s.onHand]));
+const selected = new Set(saved.days || ["Fri", "Sat", "Sun"]);
+
+document.getElementById("dayPicker").innerHTML = week.map((d) => `
+  <label class="choice" style="display:inline-block;margin-right:14px">
+    <input type="checkbox" value="${d.day}" ${selected.has(d.day) ? "checked" : ""}> ${d.day}${d.event ? ` <span class="note">(${d.event})</span>` : ""}
+  </label>`).join("");
+document.querySelectorAll("#dayPicker input").forEach((el) => el.addEventListener("change", () => {
+  el.checked ? selected.add(el.value) : selected.delete(el.value);
+  render();
+}));
+
+function render() {
+  const days = week.filter((d) => selected.has(d.day));
+  const sales = days.reduce((a, d) => a + d.company, 0);
+  const covers = coversFromSales(sales, avgSpendPerCover);
+  document.getElementById("coverStats").innerHTML = `
+    <div class="stat"><div class="k">Forecast sales</div><div class="v">£${sales.toLocaleString("en-GB")}</div></div>
+    <div class="stat"><div class="k">Expected food covers</div><div class="v">${covers}</div><div class="note">55% food share, £${avgSpendPerCover} per cover</div></div>`;
+
+  const rows = draftOrder(stock.map((s) => ({ ...s, onHand: onHand[s.item] })), covers);
+  document.getElementById("orderTable").innerHTML = `
+    <tr><th>Item</th><th class="num">Needed</th><th class="num" style="width:120px">On hand</th><th class="num">Pack</th><th class="num">Order</th><th></th></tr>
+    ${rows.map((r) => `<tr>
+      <td>${r.item}</td>
+      <td class="num">${r.needed.toFixed(1)}</td>
+      <td class="num"><input type="number" step="0.5" min="0" data-item="${r.item}" value="${r.onHand ?? ""}" placeholder="count"></td>
+      <td class="num">${r.pack}</td>
+      <td class="num"><strong>${r.order === null ? "–" : r.order}</strong></td>
+      <td>${r.status === "count" ? '<span class="tag warn">count needed</span>' : r.status === "order" ? `<span class="tag info">${r.packs} pack(s)</span>` : '<span class="tag ok">enough</span>'}</td>
+    </tr>`).join("")}`;
+  document.querySelectorAll("#orderTable input").forEach((el) => el.addEventListener("change", () => {
+    onHand[el.dataset.item] = el.value === "" ? null : Number(el.value);
+    render();
+  }));
+  window._rows = rows;
+}
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const lines = window._rows.filter((r) => r.order > 0).map((r) => `${r.item}: ${r.order} ${r.unit}`);
+  const counts = window._rows.filter((r) => r.status === "count").map((r) => `${r.item}: COUNT BEFORE ORDERING`);
+  const text = [`Draft order, ${pub.name}`, ...lines, ...counts].join("\n");
+  try { await navigator.clipboard.writeText(text); document.getElementById("saveMsg").textContent = "Copied."; }
+  catch { document.getElementById("saveMsg").textContent = text; }
+});
+document.getElementById("saveBtn").addEventListener("click", () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ onHand, days: [...selected], savedAt: new Date().toISOString() }));
+    document.getElementById("saveMsg").textContent = "Draft saved on this device.";
+  } catch { document.getElementById("saveMsg").textContent = "This browser won't save drafts."; }
+});
+
+const auditValues = {};
+document.getElementById("auditTable").innerHTML = `
+  <tr><th>Area</th><th>Check</th><th style="width:150px">Reading</th><th>Result</th></tr>
+  ${auditChecks.map((c, i) => `<tr>
+    <td>${c.area}</td><td>${c.check}</td>
+    <td>${c.type === "yesno"
+      ? `<select data-i="${i}"><option value="">–</option><option value="yes">Yes</option><option value="no">No</option></select>`
+      : `<input type="number" step="0.1" data-i="${i}" placeholder="°C">`}</td>
+    <td id="res${i}"></td></tr>`).join("")}`;
+document.querySelectorAll("#auditTable [data-i]").forEach((el) => el.addEventListener("input", () => {
+  auditValues[el.dataset.i] = el.value;
+  renderAudit();
+}));
+function renderAudit() {
+  const tags = { pass: '<span class="tag ok">pass</span>', fail: '<span class="tag bad">action needed</span>', missing: '<span class="tag info">not checked</span>' };
+  const results = auditChecks.map((c, i) => checkResult(c, auditValues[i]));
+  results.forEach((r, i) => { document.getElementById("res" + i).innerHTML = tags[r]; });
+  const n = (k) => results.filter((r) => r === k).length;
+  document.getElementById("auditSummary").innerHTML =
+    `${n("pass")} passed · ${n("fail") ? `<span class="tag bad">${n("fail")} need action</span>` : "0 need action"} · ${n("missing")} not checked yet`;
+}
+render();
+renderAudit();
+</script>
+</body>
+</html>

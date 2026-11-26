@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly exceptions report · Pub Ops Toolkit</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Weekly exceptions report</div>
+  <h1>Weekly exceptions report</h1>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Are the sources current?</h2>
+    <p class="lead">Before anything is reported, every source is checked. A source older than two days, or one that's missing, is flagged. Fictional data for <span id="pubName"></span>, report date <span id="rDate"></span>.</p>
+    <div class="scroll"><table id="sourceTable"></table></div>
+    <p class="note no-print">Try it: change the date on a source and see the report update.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Monday exceptions</h2>
+    <p class="lead">Red, amber and green for the area call. If a line depends on a source that isn't current, it's held back rather than shown with an old number.</p>
+    <div class="scroll"><table id="reportTable"></table></div>
+    <p style="margin-top:12px" class="no-print"><button onclick="window.print()">Print for the area call</button></p>
+  </section>
+</main>
+<footer>All data is fictional. Part of the Pub Ops Toolkit.</footer>
+
+<script type="module">
+import { pub, week, sources, reportDate } from "../../assets/data.js";
+import { buildReport } from "../../assets/lib/exceptions.js";
+
+document.getElementById("pubName").textContent = pub.name;
+document.getElementById("rDate").textContent = reportDate;
+const live = sources.map((s) => ({ ...s }));
+const forecast = week.reduce((a, d) => a + d.company, 0);
+
+function render() {
+  const r = buildReport({ sources: live, reportDate, forecast, avgHourlyRate: pub.avgHourlyRate, labourTargetPct: pub.labourTargetPct });
+  const st = { current: '<span class="tag ok">current</span>', stale: '<span class="tag warn">stale</span>', missing: '<span class="tag bad">missing</span>' };
+  document.getElementById("sourceTable").innerHTML = `
+    <tr><th>Source</th><th style="width:170px">Last updated</th><th>Status</th></tr>
+    ${r.sources.map((s, i) => `<tr><td>${s.name}</td>
+      <td><input type="date" data-i="${i}" value="${s.lastUpdated || ""}"></td>
+      <td>${st[s.status]}${s.age ? ` <span class="note">${s.age} day${s.age === 1 ? "" : "s"} old</span>` : ""}</td></tr>`).join("")}`;
+  document.querySelectorAll("#sourceTable input").forEach((el) => el.addEventListener("change", () => {
+    const s = live[el.dataset.i];
+    s.lastUpdated = el.value || null;
+    if (s.lastUpdated && s.value === null) s.value = s.id === "waste" ? 120 : 0;
+    render();
+  }));
+
+  const rag = {
+    green: '<span class="tag ok">green</span>', amber: '<span class="tag warn">amber</span>',
+    red: '<span class="tag bad">red</span>', held: '<span class="tag info">held back</span>',
+  };
+  document.getElementById("reportTable").innerHTML = `
+    <tr><th>Measure</th><th>Rating</th><th>Detail</th></tr>
+    ${r.lines.map((l) => `<tr><td>${l.label}</td><td>${rag[l.rag]}</td><td>${l.text}</td></tr>`).join("")}`;
+}
+render();
+</script>
+</body>
+</html>
