@@ -11,6 +11,10 @@ Practical tools for running a pub, built by a pub general manager who has used A
 | A4 shift brief | What the team needs to know at the start of a shift | [Open](tools/shift-brief/) | [Story](tools/shift-brief/README.md) |
 | Weekly exceptions report | What to raise on the Monday area call | [Open](tools/exceptions/) | [Story](tools/exceptions/README.md) |
 
+## Automations
+
+Scheduled workflows that run on their own, built in n8n. Start with the [morning inbox briefing](automations/morning-briefing/), and see [automations/](automations/) for the full list.
+
 ## Why these exist
 
 I've worked in hospitality since I was 15. I've been a general manager for most of that time, built my own venue from an empty shop, and spent nine months training venue teams on hospitality systems for a tech company. For the last four years I've used AI to build the tools I needed at work.
