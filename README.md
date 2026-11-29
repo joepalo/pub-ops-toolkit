@@ -10,6 +10,11 @@ Practical tools for running a pub, built by a pub general manager who has used A
 | Kitchen ordering and audit sheet | What to order for the next delivery, and whether the kitchen is safe to open | [Open](tools/kitchen-order/) | [Story](tools/kitchen-order/README.md) |
 | A4 shift brief | What the team needs to know at the start of a shift | [Open](tools/shift-brief/) | [Story](tools/shift-brief/README.md) |
 | Weekly exceptions report | What to raise on the Monday area call | [Open](tools/exceptions/) | [Story](tools/exceptions/README.md) |
+| Tronc calculator | How to split a tips pot in proportion to eligible worked hours | [Download Excel workbook](tools/tronc-calculator/tronc-calculator.xlsx?raw=1) | [How to use it](#tronc-calculator) |
+
+## Tronc calculator
+
+Enter the tips pot in B5, replace the example names and add four weeks of worked hours. Use **Include?** to apply the eligibility rules agreed for your scheme. The workbook calculates average weekly hours and each share, reconciled to the penny. It contains eight fictional staff and space for 32 team members.
 
 ## Automations
 
@@ -30,7 +35,7 @@ The first versions of these tools ran in real pubs with real teams. The versions
 
 ## Run it yourself
 
-No install is needed. Open `index.html` through any local web server, for example:
+No install is needed for the browser demos. Open `index.html` through any local web server, for example:
 
 ```bash
 npx serve .
@@ -44,7 +49,7 @@ npm test
 
 ## How it's built
 
-Plain HTML, CSS and JavaScript modules with no frameworks, so it runs anywhere and is easy to read. The decision logic lives in `assets/lib/` and is covered by tests in `tests/`. All the fictional data is in `assets/data.js`.
+The browser demos use plain HTML, CSS and JavaScript modules with no frameworks. Their decision logic lives in `assets/lib/` and is covered by tests in `tests/`. Their fictional data is in `assets/data.js`. The tronc calculator uses formulas and its own fictional data in the Excel workbook.
 
 I designed the tools, set the requirements and acceptance checks, and tested them against how pubs actually run. AI coding assistants helped write the code.
 
