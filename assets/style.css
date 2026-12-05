@@ -72,3 +72,35 @@ footer { color: var(--muted); font-size: 13px; text-align: center; padding: 24px
   main { padding: 0; max-width: none; }
   section.card { border: 0; padding: 0; }
 }
+/* Hatch: original brand, calm printed-form working surfaces. */
+@font-face { font-family: "Alfa Slab One"; src: url(fonts/AlfaSlabOne-Regular.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url(fonts/WorkSans-Regular.woff2) format("woff2"); font-display: swap; font-weight: 400; }
+@font-face { font-family: "Work Sans"; src: url(fonts/WorkSans-SemiBold.woff2) format("woff2"); font-display: swap; font-weight: 600; }
+@font-face { font-family: "Work Sans"; src: url(fonts/WorkSans-Bold.woff2) format("woff2"); font-display: swap; font-weight: 700; }
+:root { --ink:#1C1F24; --muted:#5A5246; --line:#DCCFB8; --bg:#F4ECDD; --card:#FFFBF2; --brand:#1C1F24; --mustard:#F2BC42; --pink:#C84B7A; --pink-text:#8C2852; --orange:#EE7D2C; --ok:#2C6B45; --warn:#8A5300; --bad:#C4261A; --focus:#2F6F9F; --slab:"Alfa Slab One",Georgia,serif; --sans:"Work Sans",system-ui,sans-serif; }
+body {font-family:var(--sans);}
+header.site { background:var(--bg); color:var(--ink); border-bottom:1px solid var(--line); padding:18px max(24px,calc((100% - 1032px)/2)); }
+header.site a { color:var(--pink-text); }
+header.site .brand-logo {display:block; width:225px; max-width:100%; height:auto; margin-bottom:16px;}
+header.site .crumb {opacity:1;color:var(--muted);}
+header.site h1 {font:400 clamp(27px,4vw,38px)/1.15 var(--slab); margin:8px 0 0;}
+section.card,.cards a.tool,.stat {border-radius:4px; box-shadow:none;}
+section.card {border-top:2px solid var(--ink);}
+h2 {font-family:var(--slab);font-weight:400; font-size:clamp(18px,3vw,23px)}
+.cards a.tool h3 {color:var(--pink-text);}
+.cards a.tool:hover {border-color:var(--pink-text);}
+.tag {border:1px solid currentColor;border-radius:3px;}
+button,.btn {background:var(--ink);color:var(--mustard);font-weight:700;min-height:44px;border-radius:6px;}
+button.secondary {background:var(--card);color:var(--ink);border:2px solid var(--ink);}
+input[type="number"],input[type="text"],select,textarea {border:1px solid #857760; background:var(--card);color:var(--ink);}
+a {color:var(--pink-text);}
+:focus-visible {outline:2px solid var(--focus);outline-offset:3px;}
+@media(max-width:480px){main{padding:16px 12px;}header.site{padding:15px 12px;}section.card{padding:16px 12px;} .grid,.cards{grid-template-columns:minmax(0,1fr);}}
+@media print {header.site, .no-print,footer{display:none!important} body{background:white} section.card{border:0;padding:0;}}
+/* Product directory uses the same printed index as the main site. */
+.cards {gap:0;border-top:3px solid var(--ink);border-bottom:1px solid var(--line);}
+.cards a.tool {background:transparent;border:0;border-radius:0;padding:20px 18px;}
+.cards a.tool+a.tool {border-left:1px solid var(--line);}
+.cards a.tool:hover {background:var(--card);}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));}.cards a.tool:nth-child(3){border-left:0}.cards a.tool:nth-child(n+3){border-top:1px solid var(--line);}}
+@media(max-width:480px){.cards{grid-template-columns:minmax(0,1fr);}.cards a.tool+a.tool{border-left:0;border-top:1px solid var(--line);}}
