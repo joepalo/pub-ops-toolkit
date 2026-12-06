@@ -9,19 +9,52 @@ const RULES = [
   { tag: 'Booking', priority: 2, test: /book(ing)? a table|table for \d+|reservation/i },
   { tag: 'Staff', priority: 3, test: /holiday request|book .* off|sickness|shift swap|rota/i },
   { tag: 'Supplier change', priority: 3, test: /delivery (day|moves|change)|change to your delivery/i },
-  { tag: 'Marketing', priority: 9, test: /unsubscribe|% off|this week only|newsletter/i },
 ];
 
-const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december';
-const DATE_RE = new RegExp(`(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?,?\\s*(\\d{1,2})\\s+(${MONTHS})\\s+(\\d{4})`, 'gi');
+const PROMO_RE = /% off|this week only|newsletter|huge savings|flash sale|limited[- ]time offer|special offer/i;
+const PROMO_SENDER_RE = /^(?:offers|promo|promotions|marketing|newsletter|deals|sales)[@.+_-]/i;
+const UNSUBSCRIBE_RE = /\bunsubscribe\b/i;
+
+function isMarketing(e, text, matchedRules) {
+  if (matchedRules.length > 0) return false;
+  if (PROMO_RE.test(text)) return true;
+  return UNSUBSCRIBE_RE.test(text) && (PROMO_SENDER_RE.test(e.from || '') || /\b(?:view in browser|mailing list|marketing preferences)\b/i.test(text));
+}
+
+const MONTH_MAP = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+};
+const MONTH_NAMES = 'january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec';
+const WORD_DATE_RE = new RegExp(`(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?,?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_NAMES})\\.?\\s+(\\d{4})\\b`, 'gi');
+const SLASH_DATE_RE = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
+const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+
+function makeLocalNoon(y, m, day) {
+  if (m < 0 || m > 11 || day < 1 || day > 31) return null;
+  const d = new Date(y, m, day, 12, 0, 0, 0);
+  if (d.getFullYear() !== y || d.getMonth() !== m || d.getDate() !== day) return null;
+  return d;
+}
+
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function findDates(text) {
-  const out = [];
-  for (const m of text.matchAll(DATE_RE)) {
-    const d = new Date(`${m[1]} ${m[2]} ${m[3]} 12:00`);
-    if (!isNaN(d)) out.push(d);
+  const byIso = new Map();
+  const add = (d) => {
+    if (d) byIso.set(isoLocal(d), d);
+  };
+  for (const m of text.matchAll(WORD_DATE_RE)) {
+    const mon = MONTH_MAP[m[2].slice(0, 3).toLowerCase()];
+    add(makeLocalNoon(Number(m[3]), mon, Number(m[1])));
   }
-  return out;
+  for (const m of text.matchAll(SLASH_DATE_RE)) {
+    add(makeLocalNoon(Number(m[3]), Number(m[2]) - 1, Number(m[1])));
+  }
+  for (const m of text.matchAll(ISO_DATE_RE)) {
+    add(makeLocalNoon(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  }
+  return [...byIso.values()];
 }
 
 const today = new Date();
@@ -30,17 +63,22 @@ const daysFromToday = (d) => Math.floor((d - today) / 86400000);
 
 const emails = $input.all().map(({ json: e }) => {
   const text = `${e.subject} ${e.body}`;
-  const tags = RULES.filter((r) => r.test.test(text));
+  const matched = RULES.filter((r) => r.test.test(text));
+  const marketing = isMarketing(e, text, matched);
+  const tags = marketing ? [{ tag: 'Marketing', priority: 9 }] : matched;
   const priority = tags.length ? Math.min(...tags.map((t) => t.priority)) : 5;
-  const dates = findDates(text).map((d) => ({ date: d.toISOString().slice(0, 10), inDays: daysFromToday(d) }));
+  const dates = findDates(text).map((d) => ({ date: isoLocal(d), inDays: daysFromToday(d) }));
   const soonest = dates.filter((d) => d.inDays >= 0).sort((a, b) => a.inDays - b.inDays)[0] || null;
+  const overdue = dates.filter((d) => d.inDays < 0).sort((a, b) => a.inDays - b.inDays)[0] || null;
   const warnings = [];
   if (/less than 24 hours'? notice|full charge/i.test(text)) warnings.push('Late cancellation is charged in full');
+  if (overdue && priority < 9) warnings.push(`Overdue date (${Math.abs(overdue.inDays)} day${Math.abs(overdue.inDays) === 1 ? '' : 's'} overdue)`);
   if (soonest && soonest.inDays <= 7 && priority < 9) warnings.push(`Date within 7 days (${soonest.inDays === 0 ? 'today' : `in ${soonest.inDays} day${soonest.inDays === 1 ? '' : 's'}`})`);
-  return { ...e, tags: tags.map((t) => t.tag), priority, dates, soonest, warnings };
+  return { ...e, tags: tags.map((t) => t.tag), priority, dates, soonest, overdue, warnings };
 });
 
-emails.sort((a, b) => a.priority - b.priority || (a.soonest?.inDays ?? 99) - (b.soonest?.inDays ?? 99));
+const urgency = (e) => (e.overdue ? e.overdue.inDays : (e.soonest?.inDays ?? 99));
+emails.sort((a, b) => a.priority - b.priority || urgency(a) - urgency(b));
 
 // Prepare the AI request. The AI writes the summary and suggested replies;
 // it is told to stick to the emails and never invent facts.

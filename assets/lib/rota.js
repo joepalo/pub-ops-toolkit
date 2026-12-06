@@ -54,9 +54,23 @@ const YOUNG_MAX_DAY = 8;
 const YOUNG_MAX_WEEK = 40;
 const YOUNG_LATEST_END = "22:00"; // house rule in this demo, kept deliberately cautious
 
+// Weekly rest under UK working time rules: adults require at least 1 day off
+// in the 7-day week; under-18s require at least 2 consecutive days off.
+export function hasWeeklyRest(workedIndices, weekLength, age) {
+  if (age < 18) {
+    if (weekLength < 2) return true;
+    for (let i = 0; i < weekLength - 1; i++) {
+      if (!workedIndices.has(i) && !workedIndices.has(i + 1)) return true;
+    }
+    return false;
+  }
+  return workedIndices.size <= Math.max(0, weekLength - 1);
+}
+
 export function buildRota({ week, templates, team, forecastKey = "company", labourTargetPct, avgHourlyRate }) {
   const dayIndex = Object.fromEntries(week.map((d, i) => [d.day, i]));
   const hoursUsed = Object.fromEntries(team.map((p) => [p.name, 0]));
+  const daysWorked = Object.fromEntries(team.map((p) => [p.name, new Set()]));
   const shifts = [];
   const unfilled = [];
   const daily = [];
@@ -93,6 +107,11 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
               !endsAfter(t.end, YOUNG_LATEST_END)
             );
           })
+          .filter((p) => {
+            const nextDays = new Set(daysWorked[p.name]);
+            nextDays.add(dayIndex[d.day]);
+            return hasWeeklyRest(nextDays, week.length, p.age);
+          })
           // Spread hours fairly: fewest hours so far goes first.
           .sort((a, b) => hoursUsed[a.name] - hoursUsed[b.name]);
 
@@ -102,6 +121,7 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
           continue;
         }
         workingToday.add(pick.name);
+        daysWorked[pick.name].add(dayIndex[d.day]);
         hoursUsed[pick.name] += hrs;
         todayHours[pick.name] += hrs;
         shifts.push({

@@ -51,6 +51,25 @@ test("rota respects availability, max hours and under-18 limits", () => {
   assert.equal(perDay.size, r.shifts.length, "nobody works two shifts in one day");
 });
 
+test("weekly rest enforces >=1 day off for adults and >=2 consecutive days off for under-18s", () => {
+  const shortTemplates = [{ id: "open", role: "floor", start: "10:00", end: "15:00" }];
+  const heavyWeek = week.map((d) => ({ ...d, company: 1000 })); // 1 open shift every day (7 total)
+  const adultOnly = [{ name: "Alex", roles: ["floor"], maxHours: 45, age: 25, unavailable: [] }];
+  const adultRota = buildRota({ week: heavyWeek, templates: shortTemplates, team: adultOnly, labourTargetPct: 24, avgHourlyRate: 13.5 });
+  assert.equal(adultRota.shifts.length, 6);
+  assert.equal(adultRota.unfilled.length, 1);
+
+  const youngOnly = [{ name: "Sammy", roles: ["floor"], maxHours: 40, age: 17, unavailable: [] }];
+  const youngRota = buildRota({ week: heavyWeek, templates: shortTemplates, team: youngOnly, labourTargetPct: 24, avgHourlyRate: 13.5 });
+  const workedIdx = new Set(youngRota.shifts.map((s) => week.findIndex((d) => d.day === s.day)));
+  let hasTwoConsecutiveOff = false;
+  for (let i = 0; i < week.length - 1; i++) {
+    if (!workedIdx.has(i) && !workedIdx.has(i + 1)) hasTwoConsecutiveOff = true;
+  }
+  assert.ok(hasTwoConsecutiveOff, "under-18 must have at least two consecutive days off");
+  assert.ok(youngRota.shifts.length <= 5, "under-18 cannot work more than 5 days in a 7-day week");
+});
+
 test("kitchen order rounds up to packs and never guesses an uncounted item", () => {
   const rows = draftOrder(stock, 100, 0);
   const brisket = rows.find((r) => r.item.startsWith("Beef"));

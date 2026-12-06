@@ -49,3 +49,38 @@ test('with AI the summary is included and escaped', () => {
   assert.equal(briefing.aiUsed, true);
   assert.match(briefing.html, /Summary &lt;b&gt;here&lt;\/b&gt;/);
 });
+
+test('rule_checks parses DD/MM/YYYY, YYYY-MM-DD, DD MMM YYYY and flags overdue deadlines first', () => {
+  const now = new Date();
+  const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fmtSlash = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const fmtShort = (d) => `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getFullYear()}`;
+  const addDays = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12);
+
+  const custom = [
+    { from: 'accounts@brewery.example', subject: 'Payment due later', body: `Due on ${fmtShort(addDays(4))}.` },
+    { from: 'accounts@cellar.example', subject: 'Overdue invoice', body: `Was due on ${fmtSlash(addDays(-3))}.` },
+    { from: 'events@local.example', subject: 'Upcoming match screening', body: `Confirmed for ${fmtIso(addDays(2))}.` },
+  ];
+  const norm = run(load('normalise.js'), { $input: items(custom.map((j) => ({ json: j }))) });
+  const rules = run(load('rule_checks.js'), { $input: items(norm) })[0].json;
+
+  assert.equal(rules.emails[0].subject, 'Overdue invoice');
+  assert.equal(rules.emails[0].overdue.inDays, -3);
+  assert.ok(rules.emails[0].warnings.some((w) => /overdue/i.test(w)));
+  assert.equal(rules.emails[1].soonest.inDays, 4);
+  assert.equal(rules.emails[2].soonest.inDays, 2);
+});
+
+test('unsubscribe in a non-marketing email footer does not drop it as marketing', () => {
+  const custom = [
+    { from: 'notices@council.example', subject: 'Trade waste collection change', body: 'Bank holiday pickup moves to Tuesday. Click to unsubscribe from service alerts.' },
+    { from: 'supplier@hopfield.example', subject: 'Payment due reminder', body: 'Invoice 123 due tomorrow. Unsubscribe from billing reminders.' },
+  ];
+  const norm = run(load('normalise.js'), { $input: items(custom.map((j) => ({ json: j }))) });
+  const rules = run(load('rule_checks.js'), { $input: items(norm) })[0].json;
+  for (const e of rules.emails) {
+    assert.ok(!e.tags.includes('Marketing'), `${e.subject} should not be tagged Marketing`);
+    assert.ok(e.priority < 9, `${e.subject} should not be dropped to priority 9`);
+  }
+});

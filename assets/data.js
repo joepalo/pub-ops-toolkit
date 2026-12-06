@@ -6,7 +6,7 @@ export const pub = {
   covers: 40,
   tradingDayStartsAt: "05:00",
   labourTargetPct: 24, // labour allowance as % of forecast sales
-  avgHourlyRate: 12.6,
+  avgHourlyRate: 13.5,
 };
 
 // One trading week. Two forecasts are frozen before the week starts,
