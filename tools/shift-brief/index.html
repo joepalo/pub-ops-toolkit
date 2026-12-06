@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A4 shift brief · Pub Ops Toolkit</title>
+<link rel="preload" href="../../assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
   .sheet {
@@ -26,23 +29,34 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site">
-  <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality"></a>
+  <div class="site-bar">
+    <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality" width="225" height="38"></a>
+    <nav class="brand-nav" aria-label="Main">
+      <a href="https://cellardoorhospitality.co.uk/">Home</a>
+      <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="../../index.html">Ops Toolkit</a>
+      <a href="../managers-desk/index.html">Manager's Desk</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
+    </nav>
+  </div>
   <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / A4 shift brief</div>
   <h1>A4 shift brief</h1>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section class="card no-print">
     <p class="lead" style="margin:0">One printed page for the bar at the start of a shift. It's filled from the rota, the forecast and the bookings, and every box can be edited before printing. Fictional data.</p>
     <p style="margin:10px 0 0">
-      Day: <select id="daySel" style="width:auto"></select>
-      <button onclick="window.print()">Print A4</button>
+      <label for="daySel" style="display:inline-block;margin-right:8px">Day:</label><select id="daySel" style="width:auto"></select>
+      <button type="button" id="printBtn">Print A4</button>
     </p>
     <p class="note" style="margin:10px 0 0">Need opening, allergen or statutory compliance checks alongside your shift brief? Run a self-audit in <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a>.</p>
   </section>
   <div class="wrap"><div class="sheet" id="sheet"></div></div>
 </main>
-<footer>All data is fictional. Part of the Pub Ops Toolkit · <a href="https://cellardoorhospitality.co.uk/">Cellar Door</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>.</footer>
+<footer>All data is fictional. <a href="https://cellardoorhospitality.co.uk/">Home</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a> · <a href="../../index.html">Ops Toolkit</a> · <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a> · <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a></footer>
 
 <script type="module">
 import { pub, week, shiftTemplates, team, bookings } from "../../assets/data.js";
@@ -53,6 +67,7 @@ const rota = buildRota({ week, templates: shiftTemplates, team, forecastKey: "co
 const sel = document.getElementById("daySel");
 sel.innerHTML = week.map((d) => `<option ${d.day === "Sat" ? "selected" : ""}>${d.day}</option>`).join("");
 sel.addEventListener("change", render);
+document.getElementById("printBtn").addEventListener("click", () => window.print());
 
 function render() {
   const d = week.find((x) => x.day === sel.value);
@@ -67,7 +82,7 @@ function render() {
       <div class="box"><h3>Big moments</h3><div contenteditable>${d.event || "No events booked"}</div></div>
     </div>
     <div class="box"><h3>Who's on</h3>
-      <table>${shifts.map((s) => `<tr><td contenteditable><strong>${s.name}</strong></td><td>${s.role}</td><td>${s.start}–${s.end}</td>
+      <table><caption>Assigned staff shifts</caption><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Shift</th><th scope="col">Duty</th><th scope="col">Break</th></tr>${shifts.map((s) => `<tr><td contenteditable><strong>${s.name}</strong></td><td>${s.role}</td><td>${s.start}–${s.end}</td>
         <td contenteditable>${s.shift === "close" ? "Close" : s.shift === "open" ? "Open" : ""}</td>
         <td class="note">${s.breakMins ? `${s.breakMins}m break` : ""}</td></tr>`).join("")}</table>
     </div>

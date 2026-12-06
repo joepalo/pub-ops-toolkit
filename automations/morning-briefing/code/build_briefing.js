@@ -11,8 +11,7 @@ const aiNote = aiText
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const label = { 1: 'Act today', 2: 'This week', 3: 'When you can', 5: 'For info', 9: 'Ignored (marketing)' };
 
-const groups = {};
-for (const e of emails) (groups[e.priority] ||= []).push(e);
+const groups = Object.groupBy(emails, (e) => e.priority);
 
 let list = '';
 for (const p of Object.keys(groups).map(Number).sort((a, b) => a - b)) {

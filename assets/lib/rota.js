@@ -76,7 +76,7 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
   const daily = [];
 
   // Staff the busiest days first so they get first pick of the team's hours.
-  const byBusiest = [...week].sort((a, b) => b[forecastKey] - a[forecastKey]);
+  const byBusiest = week.toSorted((a, b) => b[forecastKey] - a[forecastKey]);
   for (const d of byBusiest) {
     const sales = d[forecastKey];
     const need = coverNeeded(sales);

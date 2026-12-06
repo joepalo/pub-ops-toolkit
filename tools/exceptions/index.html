@@ -1,18 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weekly exceptions report · Pub Ops Toolkit</title>
+<link rel="preload" href="../../assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site">
-  <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality"></a>
+  <div class="site-bar">
+    <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality" width="225" height="38"></a>
+    <nav class="brand-nav" aria-label="Main">
+      <a href="https://cellardoorhospitality.co.uk/">Home</a>
+      <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="../../index.html">Ops Toolkit</a>
+      <a href="../managers-desk/index.html">Manager's Desk</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
+    </nav>
+  </div>
   <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Weekly exceptions report</div>
   <h1>Weekly exceptions report</h1>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section class="card">
     <h2>1. Are the sources current?</h2>
     <p class="lead">Before anything is reported, every source is checked. A source older than two days, or one that's missing, is flagged. Fictional data for <span id="pubName"></span>, report date <span id="rDate"></span>.</p>
@@ -24,10 +38,10 @@
     <h2>2. Monday exceptions</h2>
     <p class="lead">Red, amber and green for the area call. If a line depends on a source that isn't current, it's held back rather than shown with an old number.</p>
     <div class="scroll"><table id="reportTable"></table></div>
-    <p style="margin-top:12px" class="no-print"><button onclick="window.print()">Print for the area call</button></p>
+    <p style="margin-top:12px" class="no-print"><button type="button" id="printBtn">Print for the area call</button></p>
   </section>
 </main>
-<footer>All data is fictional. Part of the Pub Ops Toolkit · <a href="https://cellardoorhospitality.co.uk/">Cellar Door</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>.</footer>
+<footer>All data is fictional. <a href="https://cellardoorhospitality.co.uk/">Home</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a> · <a href="../../index.html">Ops Toolkit</a> · <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a> · <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a></footer>
 
 <script type="module">
 import { pub, week, sources, reportDate } from "../../assets/data.js";
@@ -35,6 +49,7 @@ import { buildReport } from "../../assets/lib/exceptions.js";
 
 document.getElementById("pubName").textContent = pub.name;
 document.getElementById("rDate").textContent = reportDate;
+document.getElementById("printBtn").addEventListener("click", () => window.print());
 const live = sources.map((s) => ({ ...s }));
 const forecast = week.reduce((a, d) => a + d.company, 0);
 
@@ -42,7 +57,8 @@ function render() {
   const r = buildReport({ sources: live, reportDate, forecast, avgHourlyRate: pub.avgHourlyRate, labourTargetPct: pub.labourTargetPct });
   const st = { current: '<span class="tag ok">current</span>', stale: '<span class="tag warn">stale</span>', missing: '<span class="tag bad">missing</span>' };
   document.getElementById("sourceTable").innerHTML = `
-    <tr><th>Source</th><th style="width:170px">Last updated</th><th>Status</th></tr>
+    <caption>Source freshness checks</caption>
+    <tr><th scope="col">Source</th><th scope="col" style="width:170px">Last updated</th><th scope="col">Status</th></tr>
     ${r.sources.map((s, i) => `<tr><td>${s.name}</td>
       <td><input type="date" data-i="${i}" value="${s.lastUpdated || ""}"></td>
       <td>${st[s.status]}${s.age ? ` <span class="note">${s.age} day${s.age === 1 ? "" : "s"} old</span>` : ""}</td></tr>`).join("")}`;
@@ -58,7 +74,8 @@ function render() {
     red: '<span class="tag bad">red</span>', held: '<span class="tag info">held back</span>',
   };
   document.getElementById("reportTable").innerHTML = `
-    <tr><th>Measure</th><th>Rating</th><th>Detail</th></tr>
+    <caption>Weekly exception ratings</caption>
+    <tr><th scope="col">Measure</th><th scope="col">Rating</th><th scope="col">Detail</th></tr>
     ${r.lines.map((l) => `<tr><td>${l.label}</td><td>${rag[l.rag]}</td><td>${l.text}</td></tr>`).join("")}`;
 }
 render();

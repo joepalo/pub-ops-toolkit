@@ -1,18 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitchen ordering and audit sheet · Pub Ops Toolkit</title>
+<link rel="preload" href="../../assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site">
-  <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality"></a>
+  <div class="site-bar">
+    <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality" width="225" height="38"></a>
+    <nav class="brand-nav" aria-label="Main">
+      <a href="https://cellardoorhospitality.co.uk/">Home</a>
+      <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="../../index.html">Ops Toolkit</a>
+      <a href="../managers-desk/index.html">Manager's Desk</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
+    </nav>
+  </div>
   <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Kitchen ordering and audit sheet</div>
   <h1>Kitchen ordering and audit sheet</h1>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section class="card">
     <h2>1. Covers to order for</h2>
     <p class="lead">Pick the days this delivery has to last. Forecast sales become expected covers. Fictional data for <span id="pubName"></span>.</p>
@@ -39,7 +53,7 @@
     <p class="note no-print">Need a fuller food safety, allergen and licensing check across the venue? Open <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> or look up statutory rules in <a href="https://compliance.cellardoorhospitality.co.uk/">Cellar Door Compliance</a>.</p>
   </section>
 </main>
-<footer>All data is fictional. This demo doesn't replace your own food safety management system. Part of the Pub Ops Toolkit · <a href="https://cellardoorhospitality.co.uk/">Cellar Door</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>.</footer>
+<footer>All data is fictional. This demo doesn't replace your own food safety management system. <a href="https://cellardoorhospitality.co.uk/">Home</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a> · <a href="../../index.html">Ops Toolkit</a> · <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a> · <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a></footer>
 
 <script type="module">
 import { pub, week, stock, avgSpendPerCover } from "../../assets/data.js";
@@ -72,7 +86,8 @@ function render() {
 
   const rows = draftOrder(stock.map((s) => ({ ...s, onHand: onHand[s.item] })), covers);
   document.getElementById("orderTable").innerHTML = `
-    <tr><th>Item</th><th class="num">Needed</th><th class="num" style="width:120px">On hand</th><th class="num">Pack</th><th class="num">Order</th><th></th></tr>
+    <caption>Kitchen supplier order calculated in pack sizes</caption>
+    <tr><th scope="col">Item</th><th scope="col" class="num">Needed</th><th scope="col" class="num" style="width:120px">On hand</th><th scope="col" class="num">Pack</th><th scope="col" class="num">Order</th><th scope="col">Status</th></tr>
     ${rows.map((r) => `<tr>
       <td>${r.item}</td>
       <td class="num">${r.needed.toFixed(1)}</td>
@@ -104,7 +119,8 @@ document.getElementById("saveBtn").addEventListener("click", () => {
 
 const auditValues = {};
 document.getElementById("auditTable").innerHTML = `
-  <tr><th>Area</th><th>Check</th><th style="width:150px">Reading</th><th>Result</th></tr>
+  <caption>Opening kitchen hygiene and temperature checks</caption>
+  <tr><th scope="col">Area</th><th scope="col">Check</th><th scope="col" style="width:150px">Reading</th><th scope="col">Result</th></tr>
   ${auditChecks.map((c, i) => `<tr>
     <td>${c.area}</td><td>${c.check}</td>
     <td>${c.type === "yesno"

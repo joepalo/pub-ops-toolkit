@@ -1,18 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forecast check and rota builder · Pub Ops Toolkit</title>
+<link rel="preload" href="../../assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/WorkSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site">
-  <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality"></a>
+  <div class="site-bar">
+    <a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand-logo" src="../../assets/wordmark.svg" alt="Cellar Door Hospitality" width="225" height="38"></a>
+    <nav class="brand-nav" aria-label="Main">
+      <a href="https://cellardoorhospitality.co.uk/">Home</a>
+      <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="../../index.html">Ops Toolkit</a>
+      <a href="../managers-desk/index.html">Manager's Desk</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
+    </nav>
+  </div>
   <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Forecast check and rota builder</div>
   <h1>Forecast check and rota builder</h1>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section class="card">
     <h2>1. Which forecast should the rota use?</h2>
     <p class="lead">Two forecasts were saved before the week started. Here they are scored against the same actual sales. Fictional data for <span id="pubName"></span>.</p>
@@ -42,7 +56,7 @@
     <div id="checks" style="margin-top:14px"></div>
   </section>
 </main>
-<footer>All data is fictional. Part of the Pub Ops Toolkit · <a href="https://cellardoorhospitality.co.uk/">Cellar Door</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>.</footer>
+<footer>All data is fictional. <a href="https://cellardoorhospitality.co.uk/">Home</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a> · <a href="../../index.html">Ops Toolkit</a> · <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a> · <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a></footer>
 
 <script type="module">
 import { pub, week, shiftTemplates, team } from "../../assets/data.js";
@@ -64,7 +78,8 @@ document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) =>
   </div>`).join("");
 
 document.getElementById("forecastTable").innerHTML = `
-  <tr><th>Day</th><th>Event</th><th class="num">Company</th><th class="num">Baseline</th><th class="num">Actual</th><th>Closer</th><th>Check</th></tr>
+  <caption>Weekly sales forecast comparison against actuals</caption>
+  <tr><th scope="col">Day</th><th scope="col">Event</th><th scope="col" class="num">Company</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Actual</th><th scope="col">Closer</th><th scope="col">Check</th></tr>
   ${cmp.days.map((d) => `<tr>
     <td>${d.day}</td><td>${d.event || ""}</td>
     <td class="num">${money(d.company)}</td><td class="num">${money(d.baseline)}</td><td class="num">${money(d.actual)}</td>
@@ -93,7 +108,8 @@ function render() {
   });
 
   document.getElementById("labourTable").innerHTML = `
-    <tr><th>Day</th><th class="num">Forecast</th><th class="num">Planned hours</th><th class="num">Allowance</th><th class="num">Variance</th><th></th></tr>
+    <caption>Daily planned labour hours against forecast allowance</caption>
+    <tr><th scope="col">Day</th><th scope="col" class="num">Forecast</th><th scope="col" class="num">Planned hours</th><th scope="col" class="num">Allowance</th><th scope="col" class="num">Variance</th><th scope="col">Status</th></tr>
     ${r.daily.map((d) => {
       const pct = (d.variance / d.allowance) * 100;
       const tag = Math.abs(pct) <= 5 ? '<span class="tag ok">on target</span>'
@@ -112,7 +128,7 @@ function render() {
     }).join("");
     return `<tr><td><strong>${p.name}</strong>${p.age < 18 ? ' <span class="tag info">under 18</span>' : ""}<br><span class="note">${r.hoursUsed[p.name]}h of ${p.maxHours}h</span></td>${cells}</tr>`;
   }).join("");
-  document.getElementById("rotaTable").innerHTML = `<tr><th>Team</th>${days.map((d) => `<th>${d}</th>`).join("")}</tr>${rows}`;
+  document.getElementById("rotaTable").innerHTML = `<caption>Weekly staffed rota and hours used</caption><tr><th scope="col">Team</th>${days.map((d) => `<th scope="col">${d}</th>`).join("")}</tr>${rows}`;
 
   document.getElementById("checks").innerHTML = r.unfilled.length
     ? `<span class="tag bad">${r.unfilled.length} shift(s) unfilled</span> ${r.unfilled.map((u) => `${u.day} ${u.role} ${u.start}–${u.end}`).join(", ")}`
