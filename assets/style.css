@@ -183,22 +183,11 @@
   .cards a.tool + a.tool { border-left: 1px solid var(--line); }
   .cards a.tool:hover { background: var(--card); }
   .cards a.tool h3 { margin: 0 0 6px; color: var(--pink-text); }
-  .tool-flagship { border: 2px solid var(--ink); background: var(--mustard-soft); padding: 18px 20px; border-radius: 4px; margin-bottom: 20px; }
-  .tool-flagship h2 { margin-top: 8px; }
+  .tool-note { margin-top: 20px; }
   .also-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
   .also-card { display: block; background: var(--card); border: 1px solid var(--line); border-top: 2px solid var(--ink); border-radius: 4px; padding: 16px; color: var(--ink); text-decoration: none; }
   .also-card:hover { background: var(--paper); border-color: var(--ink); }
   .also-card h3 { color: var(--pink-text); margin: 8px 0 6px; }
-
-  /* Manager's Desk */
-  .sim-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 12px 14px; background: var(--sunken); border-radius: 4px; margin-bottom: 12px; }
-  .packet-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .packet-item { padding: 12px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
-  .packet-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 6px; }
-  .artifact-card { border: 1px solid var(--line-strong); border-radius: 4px; padding: 14px; background: var(--paper); margin-bottom: 12px; }
-  .artifact-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .artifact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .brief-pre { white-space: pre-wrap; font-family: var(--sans); background: var(--raised); border: 1px solid var(--line); padding: 10px 12px; border-radius: 4px; margin: 8px 0 0; font-size: 14px; }
 
   footer { color: var(--muted); font-size: 13px; text-align: center; padding: 24px; border-top: 1px solid var(--line); margin-top: 20px; }
 
