@@ -184,10 +184,11 @@
   .cards a.tool:hover { background: var(--card); }
   .cards a.tool h3 { margin: 0 0 6px; color: var(--pink-text); }
   .tool-note { margin-top: 20px; }
+  .also-section { border-top: 3px solid var(--ink); padding-top: 18px; margin-top: 28px; }
   .also-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
   .also-card { display: block; background: var(--card); border: 1px solid var(--line); border-top: 2px solid var(--ink); border-radius: 4px; padding: 16px; color: var(--ink); text-decoration: none; }
   .also-card:hover { background: var(--paper); border-color: var(--ink); }
-  .also-card h3 { color: var(--pink-text); margin: 8px 0 6px; }
+  .also-card h3 { color: var(--pink-text); margin: 0 0 6px; }
 
   footer { color: var(--muted); font-size: 13px; text-align: center; padding: 24px; border-top: 1px solid var(--line); margin-top: 20px; }
 
