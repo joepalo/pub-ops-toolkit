@@ -6,15 +6,15 @@ Practical tools for running a pub, built by a pub general manager who has used A
 
 | Tool | The decision it supports | Demo | Notes |
 | --- | --- | --- | --- |
-| Forecast check and rota builder | Which forecast to trust, and how many people to put on | [Open](tools/forecast-rota/) | [Story](tools/forecast-rota/README.md) |
+| Sales forecast check | Which forecast to trust and which event days to challenge before building the rota | [Open](tools/forecast-rota/) | [Story](tools/forecast-rota/README.md) |
 | Kitchen ordering and audit sheet | What to order for the next delivery, and whether the kitchen is safe to open | [Open](tools/kitchen-order/) | [Story](tools/kitchen-order/README.md) |
-| A4 shift brief | What the team needs to know at the start of a shift | [Open](tools/shift-brief/) | [Story](tools/shift-brief/README.md) |
+| A4 shift brief | Printable one-page brief for the bar at the start of a shift | [Open](tools/shift-brief/) | [Story](tools/shift-brief/README.md) |
 | Weekly exceptions report | What to raise on the Monday area call | [Open](tools/exceptions/) | [Story](tools/exceptions/README.md) |
-| Tronc calculator | How to split a tips pot in proportion to eligible worked hours | [Download Excel workbook](tools/tronc-calculator/tronc-calculator.xlsx?raw=1) | [How to use it](#tronc-calculator) |
 
-## Tronc calculator
+## Other tools in the suite
 
-Enter the tips pot in B5, replace the example names and add four weeks of worked hours. Use **Include?** to apply the eligibility rules agreed for your scheme. The workbook calculates average weekly hours and each share, reconciled to the penny. It contains eight fictional staff and space for 32 team members.
+- **Full weekly rota planning:** [Workforce Planner](https://cellar-door-workforce-planner.pages.dev/) builds weekly rotas against sales forecasts, wage targets and minimum cover (with a 1-minute guided demo).
+- **Tronc calculator, GP calculator, P&L planner & offline Rota Legal Checker:** [Pub Audit tools](https://audit.cellardoorhospitality.co.uk/#/tools) run offline on your phone with printable PDF outputs.
 
 ## Automations
 
@@ -49,7 +49,7 @@ npm test
 
 ## How it's built
 
-The browser demos use plain HTML, CSS and JavaScript modules with no frameworks. Their decision logic lives in `assets/lib/` and is covered by tests in `tests/`. Their fictional data is in `assets/data.js`. The tronc calculator uses formulas and its own fictional data in the Excel workbook.
+The browser demos use plain HTML, CSS and JavaScript modules with no frameworks. Their decision logic lives in `assets/lib/` and is covered by tests in `tests/`. Their fictional data is in `assets/data.js`.
 
 I designed the tools, set the requirements and acceptance checks, and tested them against how pubs actually run. AI coding assistants helped write the code.
 

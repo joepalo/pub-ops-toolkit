@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forecast check and rota builder · Pub Ops Toolkit</title>
+<title>Sales forecast check · Pub Ops Toolkit</title>
 <link rel="preload" href="../../assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/WorkSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/WorkSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,8 +23,8 @@
       <a href="https://cellardoorhospitality.co.uk/work/">Systems &amp; Builds</a>
     </nav>
   </div>
-  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Forecast check and rota builder</div>
-  <h1>Forecast check and rota builder</h1>
+  <div class="crumb"><a href="../../index.html">Pub Ops Toolkit</a> / Sales forecast check</div>
+  <h1>Sales forecast check</h1>
 </header>
 <main id="main" tabindex="-1">
   <section class="card">
@@ -38,34 +38,22 @@
   </section>
 
   <section class="card">
-    <h2>2. Build the rota</h2>
-    <p class="lead">Choose the forecast to staff against. The manager's call keeps the more accurate forecast but swaps in the other one on flagged event days.</p>
-    <div id="choices"></div>
-  </section>
-
-  <section class="card">
-    <h2>3. Labour against allowance</h2>
-    <p class="lead">Allowance = forecast sales × <span id="target"></span>% ÷ average hourly rate. Minimum cover can push quiet days over, and that's a decision for the manager, not an error.</p>
-    <div class="scroll"><table id="labourTable"></table></div>
-  </section>
-
-  <section class="card">
-    <h2>4. Rota</h2>
-    <p class="lead">Busiest days are staffed first. Hours are spread fairly, and every person's availability and maximum hours are respected. Under-18s get shorter shifts that finish by 22:00 and at least 2 consecutive days off a week, and adults get at least 1 day off a week and 11 hours' rest between shifts (12 for under-18s). Any shift it can't fill legally is flagged.</p>
-    <div class="scroll"><table id="rotaTable"></table></div>
-    <div id="checks" style="margin-top:14px"></div>
+    <h2>2. Next step: build or check the rota</h2>
+    <p class="lead">Keep the more accurate forecast, swap in the other one on flagged event days, then take the numbers into your rota:</p>
+    <ul>
+      <li><a href="https://cellar-door-workforce-planner.pages.dev/"><b>Workforce Planner</b></a> — build the weekly rota against forecast sales, wage targets and minimum cover (includes a 1-minute guided demo).</li>
+      <li><a href="https://audit.cellardoorhospitality.co.uk/#/tools/rota"><b>Rota Legal &amp; Cost Checker in Pub Audit</b></a> — quick offline single-week Working Time and labour % sanity check.</li>
+    </ul>
   </section>
 </main>
 <footer>All data is fictional. <a href="https://cellardoorhospitality.co.uk/">Home</a> · <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> · <a href="https://compliance.cellardoorhospitality.co.uk/">UK law &amp; guidance</a> · <a href="../../index.html">Ops Toolkit</a> · <a href="https://cellardoorhospitality.co.uk/good-pub-guide/">Good Pub Guide</a> · <a href="https://cellardoorhospitality.co.uk/work/">Systems &amp; Builds</a> · <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a></footer>
 
 <script type="module">
-import { pub, week, shiftTemplates, team } from "../../assets/data.js";
+import { pub, week } from "../../assets/data.js";
 import { compareForecasts } from "../../assets/lib/forecast.js";
-import { buildRota } from "../../assets/lib/rota.js";
 
 const money = (n) => "£" + Math.round(n).toLocaleString("en-GB");
 document.getElementById("pubName").textContent = pub.name;
-document.getElementById("target").textContent = pub.labourTargetPct;
 
 const cmp = compareForecasts(week);
 const label = { company: "Company forecast", baseline: "Independent baseline" };
@@ -86,55 +74,6 @@ document.getElementById("forecastTable").innerHTML = `
     <td>${d.closer === "company" ? "Company" : "Baseline"}</td>
     <td>${d.challenge ? `<span class="tag warn">challenge (${d.gapPct.toFixed(0)}% apart)</span>` : '<span class="tag info">ok</span>'}</td>
   </tr>`).join("")}`;
-
-// Manager's call: keep the winner, but on flagged days that have an event, use the other forecast.
-const other = cmp.winner === "company" ? "baseline" : "company";
-const managerWeek = cmp.days.map((d) => ({ ...d, manager: d.challenge && d.event ? d[other] : d[cmp.winner] }));
-
-const options = [
-  { key: "manager", text: `Manager's call: ${label[cmp.winner].toLowerCase()}, with the ${label[other].toLowerCase()} on flagged event days` },
-  { key: "company", text: "Company forecast only" },
-  { key: "baseline", text: "Independent baseline only" },
-];
-document.getElementById("choices").innerHTML = options.map((o, i) => `
-  <label class="choice"><input type="radio" name="fc" value="${o.key}" ${i === 0 ? "checked" : ""}> ${o.text}</label>`).join("");
-document.querySelectorAll('input[name="fc"]').forEach((el) => el.addEventListener("change", render));
-
-function render() {
-  const key = document.querySelector('input[name="fc"]:checked').value;
-  const r = buildRota({
-    week: managerWeek, templates: shiftTemplates, team, forecastKey: key,
-    labourTargetPct: pub.labourTargetPct, avgHourlyRate: pub.avgHourlyRate,
-  });
-
-  document.getElementById("labourTable").innerHTML = `
-    <caption>Daily planned labour hours against forecast allowance</caption>
-    <tr><th scope="col">Day</th><th scope="col" class="num">Forecast</th><th scope="col" class="num">Planned hours</th><th scope="col" class="num">Allowance</th><th scope="col" class="num">Variance</th><th scope="col">Status</th></tr>
-    ${r.daily.map((d) => {
-      const pct = (d.variance / d.allowance) * 100;
-      const tag = Math.abs(pct) <= 5 ? '<span class="tag ok">on target</span>'
-        : pct > 0 ? `<span class="tag warn">over by ${d.variance.toFixed(1)}h</span>`
-        : `<span class="tag info">under by ${(-d.variance).toFixed(1)}h</span>`;
-      return `<tr><td>${d.day}</td><td class="num">${money(d.sales)}</td><td class="num">${d.planned.toFixed(1)}</td>
-        <td class="num">${d.allowance.toFixed(1)}</td><td class="num">${d.variance > 0 ? "+" : ""}${d.variance.toFixed(1)}</td><td>${tag}</td></tr>`;
-    }).join("")}`;
-
-  const days = week.map((d) => d.day);
-  const rows = team.map((p) => {
-    const cells = days.map((day) => {
-      const s = r.shifts.find((x) => x.day === day && x.name === p.name);
-      if (p.unavailable.includes(day)) return '<td class="note">unavailable</td>';
-      return s ? `<td>${s.start}–${s.end}<br><span class="note">${s.role}${s.breakMins ? `, ${s.breakMins}m break` : ""}</span></td>` : "<td></td>";
-    }).join("");
-    return `<tr><td><strong>${p.name}</strong>${p.age < 18 ? ' <span class="tag info">under 18</span>' : ""}<br><span class="note">${r.hoursUsed[p.name]}h of ${p.maxHours}h</span></td>${cells}</tr>`;
-  }).join("");
-  document.getElementById("rotaTable").innerHTML = `<caption>Weekly staffed rota and hours used</caption><tr><th scope="col">Team</th>${days.map((d) => `<th scope="col">${d}</th>`).join("")}</tr>${rows}`;
-
-  document.getElementById("checks").innerHTML = r.unfilled.length
-    ? `<span class="tag bad">${r.unfilled.length} shift(s) unfilled</span> ${r.unfilled.map((u) => `${u.day} ${u.role} ${u.start}–${u.end}`).join(", ")}`
-    : '<span class="tag ok">Every shift filled</span> <span class="note">Breaks are shown on each shift that needs one.</span>';
-}
-render();
 </script>
 </body>
 </html>
