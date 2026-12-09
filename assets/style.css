@@ -87,6 +87,14 @@
   .brand-nav { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: center; }
   .brand-nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; min-height: 44px; display: inline-flex; align-items: center; }
   .brand-nav a:hover, .brand-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; }
+  @media (max-width: 680px) {
+    header.site { padding: 10px 14px; }
+    .site-bar { margin-bottom: 6px; gap: 6px 12px; }
+    header.site .brand-logo { width: 175px; }
+    .brand-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 16px; border-top: 1px solid var(--line); padding-right: 24px; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+    .brand-nav::-webkit-scrollbar { display: none; }
+    .brand-nav a { white-space: nowrap; flex-shrink: 0; }
+  }
   header.site .crumb { font-size: 14px; color: var(--muted); }
   header.site h1 { font: 400 clamp(27px, 4vw, 38px)/1.15 var(--slab); margin: 6px 0 0; }
 
