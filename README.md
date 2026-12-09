@@ -13,7 +13,7 @@ Practical tools for running a pub, built by a pub general manager who has used A
 
 ## Other tools in the suite
 
-- **Full weekly rota planning:** [Workforce Planner](https://cellar-door-workforce-planner.pages.dev/) builds weekly rotas against sales forecasts, wage targets and minimum cover (with a 1-minute guided demo).
+- **Full weekly rota planning:** [Workforce Planner](https://rota.cellardoorhospitality.co.uk/) builds weekly rotas against sales forecasts, wage targets and minimum cover (with a 1-minute guided demo).
 - **Tronc calculator, GP calculator, P&L planner & offline Rota Legal Checker:** [Pub Audit tools](https://audit.cellardoorhospitality.co.uk/#/tools) run offline on your phone with printable PDF outputs.
 
 ## Automations
