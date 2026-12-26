@@ -40,7 +40,7 @@
     <h2>1. Are the sources current?</h2>
     <p class="lead">Before anything is reported, every source is checked. A source older than two days, or one that's missing, is flagged. Fictional data for <span id="pubName"></span>, report date <span id="rDate"></span>.</p>
     <div class="scroll"><table id="sourceTable"></table></div>
-    <p class="note no-print">Try it: change the date on a source and see the report update.</p>
+    <p class="note no-print">Try changing the date on the stock report. The waste log has no amount, so changing its date alone keeps it on hold.</p>
   </section>
 
   <section class="card">
@@ -74,7 +74,6 @@ function render() {
   document.querySelectorAll("#sourceTable input").forEach((el) => el.addEventListener("change", () => {
     const s = live[el.dataset.i];
     s.lastUpdated = el.value || null;
-    if (s.lastUpdated && s.value === null) s.value = s.id === "waste" ? 120 : 0;
     render();
   }));
 

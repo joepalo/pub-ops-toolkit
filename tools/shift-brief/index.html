@@ -27,7 +27,7 @@
   .sheet .box { border: 1px solid #9aa3ad; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
   .sheet .box h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--brand); }
   .sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .sheet [contenteditable] { outline: none; min-height: 1.4em; }
+  .sheet [contenteditable] { min-height: 1.4em; }
   .sheet [contenteditable]:focus { background: #fff8e6; }
   .sheet table td, .sheet table th { padding: 4px 6px; font-size: 14px; }
   .wrap { overflow-x: auto; }
@@ -87,22 +87,22 @@ function render() {
     <h2>${pub.name} · Shift brief</h2>
     <div class="sub">${dateText}</div>
     <div class="two">
-      <div class="box"><h3>Forecast</h3><div contenteditable>£${d.company.toLocaleString("en-GB")} sales</div></div>
-      <div class="box"><h3>Big moments</h3><div contenteditable>${d.event || "No events booked"}</div></div>
+      <div class="box"><h3 id="forecast">Forecast</h3><div contenteditable role="textbox" aria-multiline="true" aria-labelledby="forecast">£${d.company.toLocaleString("en-GB")} sales</div></div>
+      <div class="box"><h3 id="events">Big moments</h3><div contenteditable role="textbox" aria-multiline="true" aria-labelledby="events">${d.event || "No events booked"}</div></div>
     </div>
     <div class="box"><h3>Who's on</h3>
-      <table><caption>Assigned staff shifts</caption><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Shift</th><th scope="col">Duty</th><th scope="col">Break</th></tr>${shifts.map((s) => `<tr><td contenteditable><strong>${s.name}</strong></td><td>${s.role}</td><td>${s.start}–${s.end}</td>
-        <td contenteditable>${s.shift === "close" ? "Close" : s.shift === "open" ? "Open" : ""}</td>
+      <table><caption>Assigned staff shifts</caption><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Shift</th><th scope="col">Duty</th><th scope="col">Break</th></tr>${shifts.map((s, i) => `<tr><td><div contenteditable role="textbox" aria-multiline="true" aria-label="Name, shift ${i + 1}"><strong>${s.name}</strong></div></td><td>${s.role}</td><td>${s.start}–${s.end}</td>
+        <td><div contenteditable role="textbox" aria-multiline="true" aria-label="Duty, shift ${i + 1}">${s.shift === "close" ? "Close" : s.shift === "open" ? "Open" : ""}</div></td>
         <td class="note">${s.breakMins ? `${s.breakMins}m break` : ""}</td></tr>`).join("")}</table>
     </div>
-    <div class="box"><h3>Bookings (${covers} covers, sample)</h3>
-      <div contenteditable>${bookings.map((b) => `${b.time} · ${b.name} · ${b.covers} · ${b.note}`).join("<br>")}</div>
+    <div class="box"><h3 id="bookings">Bookings (${covers} covers, sample)</h3>
+      <div contenteditable role="textbox" aria-multiline="true" aria-labelledby="bookings">${bookings.map((b) => `${b.time} · ${b.name} · ${b.covers} · ${b.note}`).join("<br>")}</div>
     </div>
     <div class="two">
-      <div class="box"><h3>Focus for today</h3><div contenteditable>Upsell the specials board.<br>Clear tables within 5 minutes.</div></div>
-      <div class="box"><h3>Kitchen notes</h3><div contenteditable>86'd items:<br>Allergen updates:</div></div>
+      <div class="box"><h3 id="focus">Focus for today</h3><div contenteditable role="textbox" aria-multiline="true" aria-labelledby="focus">Upsell the specials board.<br>Clear tables within 5 minutes.</div></div>
+      <div class="box"><h3 id="kitchen">Kitchen notes</h3><div contenteditable role="textbox" aria-multiline="true" aria-labelledby="kitchen">86'd items:<br>Allergen updates:</div></div>
     </div>
-    <div class="box"><h3>Notes and handover</h3><div contenteditable style="min-height:5em"></div></div>`;
+    <div class="box"><h3 id="handover">Notes and handover</h3><div contenteditable role="textbox" aria-multiline="true" aria-labelledby="handover" style="min-height:5em"></div></div>`;
 }
 render();
 </script>

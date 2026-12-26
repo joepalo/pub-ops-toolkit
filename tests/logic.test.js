@@ -95,3 +95,16 @@ test("exceptions report holds back lines that rely on stale or missing data", ()
   assert.notEqual(byId.labourPct.rag, "held");
   assert.ok(!byId.gp.text.includes("68.2"), "a stale figure must not be shown");
 });
+
+test("a template ending at 05:00 leaves only ten hours until 15:00, either planning order", () => {
+  const worker = { name: "Example", roles: ["floor"], maxHours: 40, age: 25, unavailable: ["Wed"] };
+  for (const [mon, tue] of [[900, 800], [800, 900]]) {
+    const run = (start) => buildRota({
+      week: [{ day: "Mon", company: mon }, { day: "Tue", company: tue }, { day: "Wed", company: 0 }],
+      templates: [{ id: "open", role: "floor", start, end: "05:00" }],
+      team: [worker], labourTargetPct: 24, avgHourlyRate: 15,
+    });
+    assert.deepEqual(run("15:00").shifts.map(s => s.day), [mon > tue ? "Mon" : "Tue"]);
+    assert.deepEqual(run("16:00").shifts.map(s => s.day), ["Mon", "Tue"]);
+  }
+});
