@@ -2,11 +2,12 @@
 // The cover rules below are a simple, readable starting point for a 40-cover pub.
 // A real site would tune them with the manager.
 
+function toMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
 export function shiftHours(start, end) {
-  const toMin = (t) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
   let mins = toMin(end) - toMin(start);
   if (mins <= 0) mins += 24 * 60; // shift runs past midnight
   return mins / 60;
@@ -40,13 +41,11 @@ export function breakNeeded(hours, age) {
 
 // Minimum rest between the end of one working day and the start of the next:
 // 11 hours for adults, 12 hours for under-18s.
-export function restHours(prevEnd, nextStart) {
-  const toMin = (t) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
-  const end = toMin(prevEnd) < 5 * 60 ? toMin(prevEnd) + 24 * 60 : toMin(prevEnd);
-  return (toMin(nextStart) + 24 * 60 - end) / 60;
+export function restHours(prevEnd, nextStart, prevStart = null) {
+  const end = toMin(prevEnd);
+  // Preserve the two-argument estimate when the shift start is unknown.
+  const crossesMidnight = prevStart == null ? end < 5 * 60 : end <= toMin(prevStart);
+  return (toMin(nextStart) + (crossesMidnight ? 0 : 24 * 60) - end) / 60;
 }
 export const minRest = (age) => (age < 18 ? 12 : 11);
 
@@ -81,7 +80,6 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
     const sales = d[forecastKey];
     const need = coverNeeded(sales);
     const workingToday = new Set();
-    const todayHours = Object.fromEntries(team.map((p) => [p.name, 0]));
 
     for (const t of templates) {
       const hrs = shiftHours(t.start, t.end);
@@ -95,8 +93,8 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
             const i = dayIndex[d.day];
             const prev = shifts.find((x) => x.name === p.name && dayIndex[x.day] === i - 1);
             const next = shifts.find((x) => x.name === p.name && dayIndex[x.day] === i + 1);
-            if (prev && restHours(prev.end, t.start) < minRest(p.age)) return false;
-            if (next && restHours(t.end, next.start) < minRest(p.age)) return false;
+            if (prev && restHours(prev.end, t.start, prev.start) < minRest(p.age)) return false;
+            if (next && restHours(t.end, next.start, t.start) < minRest(p.age)) return false;
             return true;
           })
           .filter((p) => {
@@ -123,7 +121,6 @@ export function buildRota({ week, templates, team, forecastKey = "company", labo
         workingToday.add(pick.name);
         daysWorked[pick.name].add(dayIndex[d.day]);
         hoursUsed[pick.name] += hrs;
-        todayHours[pick.name] += hrs;
         shifts.push({
           day: d.day,
           shift: t.id,

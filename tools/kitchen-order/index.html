@@ -40,7 +40,7 @@
     <h2>1. Covers to order for</h2>
     <p class="lead">Pick the days this delivery has to last. Forecast sales become expected covers. Fictional data for <span id="pubName"></span>.</p>
     <div id="dayPicker"></div>
-    <div class="grid" style="margin-top:12px" id="coverStats"></div>
+    <div class="grid" style="margin-top:12px" id="coverStats" aria-live="polite" aria-atomic="true"></div>
   </section>
 
   <section class="card">
@@ -50,7 +50,7 @@
     <p class="no-print" style="margin-top:12px">
       <button id="copyBtn">Copy order as text</button>
       <button class="secondary" id="saveBtn">Save draft on this device</button>
-      <span class="note" id="saveMsg"></span>
+      <span class="note" id="saveMsg" role="status"></span>
     </p>
   </section>
 
@@ -58,7 +58,7 @@
     <h2>3. Opening kitchen check</h2>
     <p class="lead">A generic check based on public Food Standards Agency guidance. Results show as you type, and anything missing stays visible.</p>
     <div class="scroll"><table id="auditTable"></table></div>
-    <p id="auditSummary" style="margin-top:12px"></p>
+    <p id="auditSummary" role="status" style="margin-top:12px"></p>
     <p class="note no-print">Need a fuller food safety, allergen and licensing check across the venue? Open <a href="https://audit.cellardoorhospitality.co.uk/">Pub Audit</a> or look up statutory rules in <a href="https://compliance.cellardoorhospitality.co.uk/">Cellar Door Compliance</a>.</p>
   </section>
 </main>
@@ -85,6 +85,10 @@ document.querySelectorAll("#dayPicker input").forEach((el) => el.addEventListene
   render();
 }));
 
+function orderStatus(r) {
+  return r.status === "count" ? '<span class="tag warn">count needed</span>' : r.status === "order" ? `<span class="tag info">${r.packs} pack(s)</span>` : '<span class="tag ok">enough</span>';
+}
+
 function render() {
   const days = week.filter((d) => selected.has(d.day));
   const sales = days.reduce((a, d) => a + d.company, 0);
@@ -97,17 +101,22 @@ function render() {
   document.getElementById("orderTable").innerHTML = `
     <caption>Kitchen supplier order calculated in pack sizes</caption>
     <tr><th scope="col">Item</th><th scope="col" class="num">Needed</th><th scope="col" class="num" style="width:120px">On hand</th><th scope="col" class="num">Pack</th><th scope="col" class="num">Order</th><th scope="col">Status</th></tr>
-    ${rows.map((r) => `<tr>
+    ${rows.map((r, i) => `<tr>
       <td>${r.item}</td>
       <td class="num">${r.needed.toFixed(1)}</td>
-      <td class="num"><input type="number" step="0.5" min="0" data-item="${r.item}" value="${r.onHand ?? ""}" placeholder="count"></td>
+      <td class="num"><input type="number" step="0.5" min="0" data-item="${r.item}" aria-label="On hand, ${r.item}" aria-describedby="stockStatus${i}" value="${r.onHand ?? ""}" placeholder="count"></td>
       <td class="num">${r.pack}</td>
-      <td class="num"><strong>${r.order === null ? "–" : r.order}</strong></td>
-      <td>${r.status === "count" ? '<span class="tag warn">count needed</span>' : r.status === "order" ? `<span class="tag info">${r.packs} pack(s)</span>` : '<span class="tag ok">enough</span>'}</td>
+      <td class="num"><strong id="quantity${i}">${r.order === null ? "–" : r.order}</strong></td>
+      <td id="stockStatus${i}" aria-live="polite">${orderStatus(r)}</td>
     </tr>`).join("")}`;
-  document.querySelectorAll("#orderTable input").forEach((el) => el.addEventListener("change", () => {
-    onHand[el.dataset.item] = el.value === "" ? null : Number(el.value);
-    render();
+  document.querySelectorAll("#orderTable input").forEach((el, i) => el.addEventListener("change", () => {
+    // Keep the input in place so the browser can move focus normally on Tab.
+    const count = el.value === "" ? null : Number(el.value);
+    onHand[el.dataset.item] = count;
+    const [row] = draftOrder([{ ...stock[i], onHand: count }], covers);
+    rows[i] = row;
+    document.getElementById("quantity" + i).textContent = row.order ?? "–";
+    document.getElementById("stockStatus" + i).innerHTML = orderStatus(row);
   }));
   window._rows = rows;
 }
@@ -133,8 +142,8 @@ document.getElementById("auditTable").innerHTML = `
   ${auditChecks.map((c, i) => `<tr>
     <td>${c.area}</td><td>${c.check}</td>
     <td>${c.type === "yesno"
-      ? `<select data-i="${i}"><option value="">–</option><option value="yes">Yes</option><option value="no">No</option></select>`
-      : `<input type="number" step="0.1" data-i="${i}" placeholder="°C">`}</td>
+      ? `<select data-i="${i}" aria-label="${c.area}: ${c.check}"><option value="">–</option><option value="yes">Yes</option><option value="no">No</option></select>`
+      : `<input type="number" step="0.1" data-i="${i}" aria-label="${c.area}: ${c.check}" placeholder="°C">`}</td>
     <td id="res${i}"></td></tr>`).join("")}`;
 document.querySelectorAll("#auditTable [data-i]").forEach((el) => el.addEventListener("input", () => {
   auditValues[el.dataset.i] = el.value;
