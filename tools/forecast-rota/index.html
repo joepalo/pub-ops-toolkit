@@ -38,19 +38,20 @@
 <main id="main" tabindex="-1">
   <section class="card">
     <h2>1. Which forecast should the rota use?</h2>
-    <p class="lead">Two forecasts were saved before the week started. Here they are scored against the same actual sales. Fictional data for <span id="pubName"></span>.</p>
+    <p class="lead">Compare a system (or head-office) sales forecast against your own estimate and actual takings. Type your own £ figures below to see which forecast was closer and which event days need a manual adjustment before you build the rota. Example data starts with <span id="pubName"></span>.</p>
     <div class="grid" id="scores"></div>
     <div class="scroll" style="margin-top:14px">
       <table id="forecastTable"></table>
     </div>
-    <p class="note">A day is flagged when the two forecasts disagree by more than 10%. Those are the days a manager should look at before building the rota.</p>
+    <p class="note">A day is flagged when the two forecasts disagree by more than 10% — those are the days worth checking manually before building the rota.</p>
+    <p style="margin-top:10px" class="no-print"><button type="button" id="resetBtn">Reset example</button></p>
   </section>
 
   <section class="card">
     <h2>2. Next step: build or check the rota</h2>
-    <p class="lead">Keep the more accurate forecast, swap in the other one on flagged event days, then take the numbers into your rota:</p>
+    <p class="lead">Use whichever forecast tracks closer on normal days, and override it manually on flagged event days (such as football or quiz nights) before building the rota:</p>
     <ul>
-      <li><a href="https://rota.cellardoorhospitality.co.uk/"><b>Workforce Planner</b></a> — build the weekly rota against forecast sales, wage targets and minimum cover (includes a 1-minute guided demo).</li>
+      <li><a href="https://rota.cellardoorhospitality.co.uk/"><b>Workforce Planner</b></a> — build the weekly rota against forecast sales, wage targets and minimum cover (includes a 1-min tour).</li>
       <li><a href="https://audit.cellardoorhospitality.co.uk/#/tools/rota"><b>Rota Legal &amp; Cost Checker in Pub Audit</b></a> — quick offline single-week Working Time and labour % sanity check.</li>
     </ul>
   </section>
@@ -64,25 +65,86 @@ import { compareForecasts } from "../../assets/lib/forecast.js";
 const money = (n) => "£" + Math.round(n).toLocaleString("en-GB");
 document.getElementById("pubName").textContent = pub.name;
 
-const cmp = compareForecasts(week);
-const label = { company: "Company forecast", baseline: "Independent baseline" };
+let liveWeek = week.map((d) => ({ ...d }));
+const label = {
+  company: "System / head-office forecast",
+  baseline: "Your estimate",
+};
 
-document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) => `
-  <div class="stat">
-    <div class="k">${label[k]} ${cmp.winner === k ? '<span class="tag ok">more accurate</span>' : ""}</div>
-    <div class="v">${cmp.scores[k].wape.toFixed(1)}% error</div>
-    <div class="note">Average miss ${money(cmp.scores[k].mae)} a day</div>
-  </div>`).join("");
+function esc(s) {
+  return String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+}
 
-document.getElementById("forecastTable").innerHTML = `
-  <caption>Weekly sales forecast comparison against actuals</caption>
-  <tr><th scope="col">Day</th><th scope="col">Event</th><th scope="col" class="num">Company</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Actual</th><th scope="col">Closer</th><th scope="col">Check</th></tr>
-  ${cmp.days.map((d) => `<tr>
-    <td>${d.day}</td><td>${d.event || ""}</td>
-    <td class="num">${money(d.company)}</td><td class="num">${money(d.baseline)}</td><td class="num">${money(d.actual)}</td>
-    <td>${d.closer === "company" ? "Company" : "Baseline"}</td>
-    <td>${d.challenge ? `<span class="tag warn">challenge (${d.gapPct.toFixed(0)}% apart)</span>` : '<span class="tag info">ok</span>'}</td>
-  </tr>`).join("")}`;
+function renderScores(cmp) {
+  document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) => `
+    <div class="stat">
+      <div class="k">${label[k]} ${cmp.winner === k ? '<span class="tag ok">more accurate</span>' : ""}</div>
+      <div class="v">${cmp.scores[k].wape.toFixed(1)}% error</div>
+      <div class="note">Average miss ${money(cmp.scores[k].mae)} a day</div>
+    </div>`).join("");
+}
+
+function updateRowAndScores() {
+  const cmp = compareForecasts(liveWeek);
+  renderScores(cmp);
+  cmp.days.forEach((d, i) => {
+    const closerEl = document.getElementById(`closer-${i}`);
+    const actionEl = document.getElementById(`action-${i}`);
+    if (closerEl) closerEl.textContent = d.closer === "company" ? "System forecast" : "Your estimate";
+    if (actionEl) {
+      actionEl.innerHTML = d.challenge
+        ? `<span class="tag warn">Check event (${d.gapPct.toFixed(0)}% apart)</span>`
+        : '<span class="tag info">OK</span>';
+    }
+  });
+}
+
+function renderTable() {
+  const cmp = compareForecasts(liveWeek);
+  renderScores(cmp);
+  document.getElementById("forecastTable").innerHTML = `
+    <caption>Weekly sales forecast comparison against actual takings</caption>
+    <tr>
+      <th scope="col">Day</th>
+      <th scope="col">Event</th>
+      <th scope="col" class="num">System forecast (£)</th>
+      <th scope="col" class="num">Your estimate (£)</th>
+      <th scope="col" class="num">Actual takings (£)</th>
+      <th scope="col">Closer</th>
+      <th scope="col">Action</th>
+    </tr>
+    ${cmp.days.map((d, i) => `<tr>
+      <td>${esc(d.day)}</td>
+      <td>${esc(d.event || "")}</td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="company" aria-label="${esc(d.day)} system forecast in pounds" value="${d.company}"></td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="baseline" aria-label="${esc(d.day)} your estimate in pounds" value="${d.baseline}"></td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="actual" aria-label="${esc(d.day)} actual takings in pounds" value="${d.actual}"></td>
+      <td id="closer-${i}">${d.closer === "company" ? "System forecast" : "Your estimate"}</td>
+      <td id="action-${i}">${d.challenge ? `<span class="tag warn">Check event (${d.gapPct.toFixed(0)}% apart)</span>` : '<span class="tag info">OK</span>'}</td>
+    </tr>`).join("")}`;
+
+  document.querySelectorAll("#forecastTable input").forEach((el) => {
+    const onEdit = () => {
+      const idx = Number(el.dataset.row);
+      const field = el.dataset.field;
+      const num = Math.max(0, Number(el.value) || 0);
+      liveWeek[idx][field] = num;
+      updateRowAndScores();
+    };
+    el.addEventListener("input", onEdit);
+    el.addEventListener("change", onEdit);
+  });
+}
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  liveWeek = week.map((d) => ({ ...d }));
+  renderTable();
+});
+
+renderTable();
 </script>
 </body>
 </html>

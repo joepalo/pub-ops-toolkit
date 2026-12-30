@@ -9,11 +9,11 @@ Practical tools for running a pub, built by a pub general manager who has used A
 | Sales forecast check | Which forecast to trust and which event days to challenge before building the rota | [Open](tools/forecast-rota/) | [Story](tools/forecast-rota/README.md) |
 | Kitchen ordering and audit sheet | What to order for the next delivery, and whether the kitchen is safe to open | [Open](tools/kitchen-order/) | [Story](tools/kitchen-order/README.md) |
 | A4 shift brief | Printable one-page brief for the bar at the start of a shift | [Open](tools/shift-brief/) | [Story](tools/shift-brief/README.md) |
-| Weekly exceptions report | What to raise on the Monday area call | [Open](tools/exceptions/) | [Story](tools/exceptions/README.md) |
+| Weekly exceptions report | Weekly red, amber and green summary with freshness checks | [Open](tools/exceptions/) | [Story](tools/exceptions/README.md) |
 
 ## Other tools in the suite
 
-- **Full weekly rota planning:** [Workforce Planner](https://rota.cellardoorhospitality.co.uk/) builds weekly rotas against sales forecasts, wage targets and minimum cover (with a 1-minute guided demo).
+- **Full weekly rota planning:** [Workforce Planner](https://rota.cellardoorhospitality.co.uk/) builds weekly rotas against sales forecasts, wage targets and minimum cover (with a 1-min tour).
 - **Tronc calculator, GP calculator, P&L planner & offline Rota Legal Checker:** [Pub Audit tools](https://audit.cellardoorhospitality.co.uk/#/tools) run offline on your phone with printable PDF outputs.
 
 ## Automations
