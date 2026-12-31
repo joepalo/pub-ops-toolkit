@@ -40,10 +40,11 @@
     <h2>1. Which forecast should the rota use?</h2>
     <p class="lead">Compare a system (or head-office) sales forecast against your own estimate and actual takings. Type your own £ figures below to see which forecast was closer and which event days need a manual adjustment before you build the rota. Example data starts with <span id="pubName"></span>.</p>
     <div class="grid" id="scores"></div>
+    <p class="note" id="compareSummary" role="status" aria-live="polite" style="margin-top:10px"></p>
     <div class="scroll" style="margin-top:14px">
       <table id="forecastTable"></table>
     </div>
-    <p class="note">A day is flagged when the two forecasts disagree by more than 10% — those are the days worth checking manually before building the rota.</p>
+    <p class="note">Blank or negative figures are left out rather than treated as £0. Enter an explicit 0 for a closed or zero-sales day. A day is flagged when the two forecasts disagree by more than 10% — those are the days worth checking manually before building the rota.</p>
     <p style="margin-top:10px" class="no-print"><button type="button" id="resetBtn">Reset example</button></p>
   </section>
 
@@ -71,6 +72,12 @@ const label = {
   baseline: "Your estimate",
 };
 
+const fieldLabel = {
+  company: "system forecast",
+  baseline: "estimate",
+  actual: "actual",
+};
+
 function esc(s) {
   return String(s ?? "").replace(
     /[&<>"']/g,
@@ -78,13 +85,77 @@ function esc(s) {
   );
 }
 
+function formatCloser(d) {
+  if (!d.eligible) {
+    if (d.invalidFields.length) {
+      return `<span class="tag warn">Invalid ${esc(d.invalidFields.map((f) => fieldLabel[f]).join(", "))}</span>`;
+    }
+    return `<span class="note">Missing ${esc(d.missingFields.map((f) => fieldLabel[f]).join(", "))}</span>`;
+  }
+  if (d.closer === "tie") return "Tie";
+  return d.closer === "company" ? "System forecast" : "Your estimate";
+}
+
+function formatAction(d) {
+  if (!d.companyValue && d.companyValue !== 0) return '<span class="note">Incomplete</span>';
+  if (!d.baselineValue && d.baselineValue !== 0) return '<span class="note">Incomplete</span>';
+  if (d.gapPct === null) return '<span class="note">—</span>';
+  return d.challenge
+    ? `<span class="tag warn">Check event (${d.gapPct.toFixed(0)}% apart)</span>`
+    : '<span class="tag info">OK</span>';
+}
+
+function formatSummary(cmp) {
+  if (cmp.comparableCount === 0) {
+    return "No complete days to compare yet. Enter valid £ figures (0 or above) for system forecast, your estimate and actual takings on at least one day.";
+  }
+  const excludedText = cmp.excludedDays.length
+    ? " Excluded: " +
+      cmp.excludedDays
+        .map((e) => {
+          const parts = [];
+          if (e.invalidFields.length) parts.push("invalid " + e.invalidFields.map((f) => fieldLabel[f]).join("/"));
+          if (e.missingFields.length) parts.push("missing " + e.missingFields.map((f) => fieldLabel[f]).join("/"));
+          return `${e.day} (${parts.join(", ")})`;
+        })
+        .join(", ") +
+      "."
+    : "";
+  const base = `Comparing ${cmp.comparableCount} of ${cmp.totalDays} complete day${cmp.comparableCount === 1 ? "" : "s"} (${cmp.comparedDays.join(", ")}).${excludedText}`;
+  if (cmp.winnerReason === "zero-actuals") {
+    return `${base} Total actual takings are £0, so percentage error is undefined and no forecast winner is selected.`;
+  }
+  if (cmp.winnerReason === "tie") {
+    return `${base} Both forecasts scored the same error rate.`;
+  }
+  return base;
+}
+
 function renderScores(cmp) {
-  document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) => `
+  document.getElementById("scores").innerHTML = ["company", "baseline"].map((k) => {
+    const score = cmp.scores[k];
+    const badge =
+      cmp.winner === k
+        ? '<span class="tag ok">more accurate</span>'
+        : cmp.winner === "tie"
+          ? '<span class="tag info">tie</span>'
+          : "";
+    const wapeText = score.wape === null ? "—" : `${score.wape.toFixed(1)}% error`;
+    const maeText =
+      score.mae === null
+        ? "Needs at least one complete day"
+        : score.wape === null
+          ? `Average miss ${money(score.mae)} a day (% undefined at £0 actuals)`
+          : `Average miss ${money(score.mae)} a day`;
+    return `
     <div class="stat">
-      <div class="k">${label[k]} ${cmp.winner === k ? '<span class="tag ok">more accurate</span>' : ""}</div>
-      <div class="v">${cmp.scores[k].wape.toFixed(1)}% error</div>
-      <div class="note">Average miss ${money(cmp.scores[k].mae)} a day</div>
-    </div>`).join("");
+      <div class="k">${label[k]} ${badge}</div>
+      <div class="v">${wapeText}</div>
+      <div class="note">${maeText}</div>
+    </div>`;
+  }).join("");
+  const summaryEl = document.getElementById("compareSummary");
+  if (summaryEl) summaryEl.textContent = formatSummary(cmp);
 }
 
 function updateRowAndScores() {
@@ -93,11 +164,15 @@ function updateRowAndScores() {
   cmp.days.forEach((d, i) => {
     const closerEl = document.getElementById(`closer-${i}`);
     const actionEl = document.getElementById(`action-${i}`);
-    if (closerEl) closerEl.textContent = d.closer === "company" ? "System forecast" : "Your estimate";
-    if (actionEl) {
-      actionEl.innerHTML = d.challenge
-        ? `<span class="tag warn">Check event (${d.gapPct.toFixed(0)}% apart)</span>`
-        : '<span class="tag info">OK</span>';
+    if (closerEl) closerEl.innerHTML = formatCloser(d);
+    if (actionEl) actionEl.innerHTML = formatAction(d);
+    for (const field of ["company", "baseline", "actual"]) {
+      const inp = document.querySelector(`#forecastTable input[data-row="${i}"][data-field="${field}"]`);
+      if (inp) {
+        const isBad = d.invalidFields.includes(field);
+        if (isBad) inp.setAttribute("aria-invalid", "true");
+        else inp.removeAttribute("aria-invalid");
+      }
     }
   });
 }
@@ -119,19 +194,18 @@ function renderTable() {
     ${cmp.days.map((d, i) => `<tr>
       <td>${esc(d.day)}</td>
       <td>${esc(d.event || "")}</td>
-      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="company" aria-label="${esc(d.day)} system forecast in pounds" value="${d.company}"></td>
-      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="baseline" aria-label="${esc(d.day)} your estimate in pounds" value="${d.baseline}"></td>
-      <td class="num"><input type="number" min="0" step="10" inputmode="numeric" style="width:92px;text-align:right" data-row="${i}" data-field="actual" aria-label="${esc(d.day)} actual takings in pounds" value="${d.actual}"></td>
-      <td id="closer-${i}">${d.closer === "company" ? "System forecast" : "Your estimate"}</td>
-      <td id="action-${i}">${d.challenge ? `<span class="tag warn">Check event (${d.gapPct.toFixed(0)}% apart)</span>` : '<span class="tag info">OK</span>'}</td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="decimal" style="width:92px;text-align:right" data-row="${i}" data-field="company" aria-label="${esc(d.day)} system forecast in pounds" ${d.invalidFields.includes("company") ? 'aria-invalid="true"' : ""} value="${esc(liveWeek[i].company ?? "")}"></td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="decimal" style="width:92px;text-align:right" data-row="${i}" data-field="baseline" aria-label="${esc(d.day)} your estimate in pounds" ${d.invalidFields.includes("baseline") ? 'aria-invalid="true"' : ""} value="${esc(liveWeek[i].baseline ?? "")}"></td>
+      <td class="num"><input type="number" min="0" step="10" inputmode="decimal" style="width:92px;text-align:right" data-row="${i}" data-field="actual" aria-label="${esc(d.day)} actual takings in pounds" ${d.invalidFields.includes("actual") ? 'aria-invalid="true"' : ""} value="${esc(liveWeek[i].actual ?? "")}"></td>
+      <td id="closer-${i}">${formatCloser(d)}</td>
+      <td id="action-${i}">${formatAction(d)}</td>
     </tr>`).join("")}`;
 
   document.querySelectorAll("#forecastTable input").forEach((el) => {
     const onEdit = () => {
       const idx = Number(el.dataset.row);
       const field = el.dataset.field;
-      const num = Math.max(0, Number(el.value) || 0);
-      liveWeek[idx][field] = num;
+      liveWeek[idx][field] = el.validity?.badInput ? "invalid" : el.value;
       updateRowAndScores();
     };
     el.addEventListener("input", onEdit);

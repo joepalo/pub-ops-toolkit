@@ -108,3 +108,66 @@ test("a template ending at 05:00 leaves only ten hours until 15:00, either plann
     assert.deepEqual(run("16:00").shifts.map(s => s.day), ["Mon", "Tue"]);
   }
 });
+
+test("forecast check excludes blank/invalid/negative rows and preserves explicit zero", () => {
+  const fixture = [
+    { day: "Mon", company: 1000, baseline: 700, actual: 960 },
+    { day: "Tue", company: 2000, baseline: 1000, actual: "" },
+    { day: "Wed", company: 0, baseline: 0, actual: 0 },
+    { day: "Thu", company: 0, baseline: 0, actual: 0 },
+    { day: "Fri", company: 0, baseline: 0, actual: 0 },
+    { day: "Sat", company: 0, baseline: 0, actual: 0 },
+    { day: "Sun", company: 0, baseline: 0, actual: 0 },
+  ];
+  const r = compareForecasts(fixture);
+  assert.equal(r.comparableCount, 6);
+  assert.deepEqual(r.excludedDays.map((e) => e.day), ["Tue"]);
+  assert.equal(r.excludedDays[0].reason, "missing");
+  assert.deepEqual(r.excludedDays[0].missingFields, ["actual"]);
+  assert.equal(r.winner, "company");
+  assert.ok(Math.abs(r.scores.company.wape - (40 / 960) * 100) < 0.01);
+  assert.ok(Math.abs(r.scores.baseline.wape - (260 / 960) * 100) < 0.01);
+  assert.equal(r.days[1].closer, null);
+  assert.equal(r.days[2].gapPct, null);
+  assert.equal(r.days[2].challenge, false);
+
+  // Negative & non-numeric values are invalid, not zero
+  const bad = [
+    { day: "Mon", company: 1000, baseline: 900, actual: 1000 },
+    { day: "Tue", company: 1000, baseline: 900, actual: -50 },
+    { day: "Wed", company: 1000, baseline: "invalid", actual: 1000 },
+  ];
+  const rBad = compareForecasts(bad);
+  assert.equal(rBad.comparableCount, 1);
+  assert.deepEqual(rBad.comparedDays, ["Mon"]);
+  assert.equal(rBad.excludedDays[0].reason, "invalid");
+  assert.equal(rBad.excludedDays[1].reason, "invalid");
+  assert.equal(rBad.winner, "company");
+});
+
+test("forecast check returns no winner or undefined % error when actuals sum to zero or no days complete", () => {
+  const zeroActuals = [
+    { day: "Mon", company: 1000, baseline: 700, actual: 0 },
+    { day: "Tue", company: 500, baseline: 500, actual: "0" },
+  ];
+  const rZero = compareForecasts(zeroActuals);
+  assert.equal(rZero.comparableCount, 2);
+  assert.equal(rZero.actualTotal, 0);
+  assert.equal(rZero.scores.company.wape, null);
+  assert.equal(rZero.scores.baseline.wape, null);
+  assert.equal(rZero.winner, null);
+  assert.equal(rZero.winnerReason, "zero-actuals");
+
+  const empty = [{ day: "Mon", company: "", baseline: "", actual: "" }];
+  const rEmpty = compareForecasts(empty);
+  assert.equal(rEmpty.comparableCount, 0);
+  assert.equal(rEmpty.scores.company.wape, null);
+  assert.equal(rEmpty.scores.company.mae, null);
+  assert.equal(rEmpty.winner, null);
+  assert.equal(rEmpty.winnerReason, "no-complete-days");
+
+  const tie = [{ day: "Mon", company: 900, baseline: 1100, actual: 1000 }];
+  const rTie = compareForecasts(tie);
+  assert.equal(rTie.winner, "tie");
+  assert.equal(rTie.days[0].closer, "tie");
+});
