@@ -45,7 +45,18 @@
       <table id="forecastTable"></table>
     </div>
     <p class="note">Blank or negative figures are left out rather than treated as £0. Enter an explicit 0 for a closed or zero-sales day. A day is flagged when the two forecasts disagree by more than 10% — those are the days worth checking manually before building the rota.</p>
-    <p style="margin-top:10px" class="no-print"><button type="button" id="resetBtn">Reset example</button></p>
+    <p style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center" class="no-print">
+      <button type="button" id="sendPlannerBtn">Send checked forecast to Workforce Planner →</button>
+      <label class="note" style="display:inline-flex;align-items:center;gap:6px">Use
+        <select id="importBasis" aria-label="Which forecast to send to Workforce Planner">
+          <option value="recommended">Recommended (winning forecast)</option>
+          <option value="company">System forecast</option>
+          <option value="baseline">Your estimate</option>
+        </select>
+      </label>
+      <button type="button" class="secondary" id="resetBtn">Reset example</button>
+    </p>
+    <p class="note no-print" id="sendHint">Opens Workforce Planner with these daily figures in the URL fragment only — nothing is sent to a server, and Planner asks before changing your draft forecast. Check figures are ex VAT.</p>
   </section>
 
   <section class="card">
@@ -61,7 +72,7 @@
 
 <script type="module">
 import { pub, week } from "../../assets/data.js";
-import { compareForecasts } from "../../assets/lib/forecast.js";
+import { compareForecasts, buildPlannerImportPayload } from "../../assets/lib/forecast.js";
 
 const money = (n) => "£" + Math.round(n).toLocaleString("en-GB");
 document.getElementById("pubName").textContent = pub.name;
@@ -216,6 +227,28 @@ function renderTable() {
 document.getElementById("resetBtn").addEventListener("click", () => {
   liveWeek = week.map((d) => ({ ...d }));
   renderTable();
+});
+
+function toBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+document.getElementById("sendPlannerBtn").addEventListener("click", () => {
+  const cmp = compareForecasts(liveWeek);
+  const basis = document.getElementById("importBasis").value;
+  const payload = buildPlannerImportPayload(cmp, basis);
+  const filled = payload.days.filter((d) => d.totalPence !== null).length;
+  const hint = document.getElementById("sendHint");
+  if (!filled) {
+    hint.textContent = "Enter at least one valid £ forecast figure (0 or above) before sending to Workforce Planner.";
+    return;
+  }
+  const encoded = toBase64Url(JSON.stringify(payload));
+  const target = `https://rota.cellardoorhospitality.co.uk/#forecast-import=${encoded}`;
+  window.location.href = target;
 });
 
 renderTable();

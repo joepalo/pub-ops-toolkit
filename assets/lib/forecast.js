@@ -132,3 +132,51 @@ export function compareForecasts(week, challengePct = 10) {
     days,
   };
 }
+
+// Build a validated 7-day payload for Workforce Planner's client-side #forecast-import hash.
+// Basis: "recommended" (winner overall, falling back to whichever forecast is valid),
+// "company", or "baseline".
+export function buildPlannerImportPayload(cmp, basis = "recommended") {
+  const chosenBasis =
+    basis === "company" || basis === "baseline"
+      ? basis
+      : cmp.winner === "baseline"
+        ? "baseline"
+        : "company";
+  const order = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = order.map((dayName) => {
+    const d = cmp.days.find((x) => x.day === dayName);
+    if (!d) return { day: dayName, totalPence: null, basis: null };
+    let val = null;
+    let used = null;
+    if (chosenBasis === "baseline") {
+      val = d.baselineValue;
+      used = val !== null ? "baseline" : null;
+    } else if (chosenBasis === "company") {
+      val = d.companyValue;
+      used = val !== null ? "company" : null;
+    }
+    if (val === null && basis === "recommended") {
+      if (d.companyValue !== null) {
+        val = d.companyValue;
+        used = "company";
+      } else if (d.baselineValue !== null) {
+        val = d.baselineValue;
+        used = "baseline";
+      }
+    }
+    if (val === null || !Number.isFinite(val) || val < 0) {
+      return { day: dayName, totalPence: null, basis: null };
+    }
+    const pence = Math.round(val * 100);
+    if (!Number.isSafeInteger(pence) || pence > 1000000000) {
+      return { day: dayName, totalPence: null, basis: null };
+    }
+    return { day: dayName, totalPence: pence, basis: used };
+  });
+  return {
+    v: 1,
+    source: "pub-ops-toolkit/forecast-rota",
+    days,
+  };
+}

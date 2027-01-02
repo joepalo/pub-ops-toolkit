@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pub, week, shiftTemplates, team, stock, sources, reportDate } from "../assets/data.js";
-import { wape, compareForecasts } from "../assets/lib/forecast.js";
+import { wape, compareForecasts, buildPlannerImportPayload } from "../assets/lib/forecast.js";
 import { shiftHours, breakNeeded, buildRota, restHours, minRest } from "../assets/lib/rota.js";
 import { draftOrder, checkResult, auditChecks } from "../assets/lib/kitchen.js";
 import { sourceStatus, buildReport } from "../assets/lib/exceptions.js";
@@ -170,4 +170,29 @@ test("forecast check returns no winner or undefined % error when actuals sum to 
   const rTie = compareForecasts(tie);
   assert.equal(rTie.winner, "tie");
   assert.equal(rTie.days[0].closer, "tie");
+});
+
+test("buildPlannerImportPayload creates validated 7-day pence payload preserving missing days", () => {
+  const fixture = [
+    { day: "Mon", company: 1000, baseline: 700, actual: 960 },
+    { day: "Tue", company: "", baseline: 1200, actual: 1100 },
+    { day: "Wed", company: "", baseline: "", actual: "" },
+    { day: "Thu", company: 2000, baseline: 1800, actual: 2015 },
+    { day: "Fri", company: 3850, baseline: 3600, actual: 3820 },
+    { day: "Sat", company: 4300, baseline: 5100, actual: 4980 },
+    { day: "Sun", company: 3580, baseline: 3300, actual: 3540 },
+  ];
+  const cmp = compareForecasts(fixture);
+  assert.equal(cmp.winner, "company");
+  const pRec = buildPlannerImportPayload(cmp, "recommended");
+  assert.equal(pRec.v, 1);
+  assert.equal(pRec.source, "pub-ops-toolkit/forecast-rota");
+  assert.equal(pRec.days.length, 7);
+  assert.deepEqual(pRec.days[0], { day: "Mon", totalPence: 100000, basis: "company" });
+  assert.deepEqual(pRec.days[1], { day: "Tue", totalPence: 120000, basis: "baseline" });
+  assert.deepEqual(pRec.days[2], { day: "Wed", totalPence: null, basis: null });
+
+  const pBase = buildPlannerImportPayload(cmp, "baseline");
+  assert.deepEqual(pBase.days[0], { day: "Mon", totalPence: 70000, basis: "baseline" });
+  assert.deepEqual(pBase.days[2], { day: "Wed", totalPence: null, basis: null });
 });
